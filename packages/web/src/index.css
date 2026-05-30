@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-surface text-text-primary antialiased;
+    font-feature-settings: 'ss01', 'ss02';
+  }
+
+  * {
+    @apply border-border;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-5 py-2.5 bg-primary-500 text-white
+           rounded-lg text-sm font-semibold transition-all duration-150
+           hover:bg-primary-600 hover:-translate-y-px hover:shadow-md
+           active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-5 py-2.5 bg-white text-text-primary
+           border rounded-lg text-sm font-semibold transition-all duration-150
+           hover:bg-surface-hover hover:border-border-strong;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center px-5 py-2.5 text-text-secondary
+           rounded-lg text-sm font-medium transition-all duration-150
+           hover:bg-surface-hover hover:text-text-primary;
+  }
+
+  .input {
+    @apply w-full px-3.5 py-2.5 border rounded-lg text-sm text-text-primary
+           bg-white placeholder:text-gray-400 transition-all duration-150
+           focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/10;
+  }
+
+  .card {
+    @apply bg-white border rounded-card p-5 transition-all duration-200
+           hover:border-border-strong hover:shadow-md;
+  }
+}

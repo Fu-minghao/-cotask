@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== 用户 ====================
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  passwordHash  String    @map("password_hash")
+  avatar        String?
+  school        String?
+  skillTags     String[]  @map("skill_tags")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  // 关联
+  ownedProjects Project[]         @relation("ProjectCreator")
+  memberships   ProjectMember[]
+  assignedTasks Task[]            @relation("TaskAssignee")
+  contributions Contribution[]
+
+  @@map("users")
+}
+
+// ==================== 项目 ====================
+model Project {
+  id          String    @id @default(cuid())
+  name        String
+  course      String?
+  description String?
+  deadline    DateTime?
+  inviteCode  String    @unique @map("invite_code")
+  createdBy   String    @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  // 关联
+  creator       User               @relation("ProjectCreator", fields: [createdBy], references: [id])
+  members       ProjectMember[]
+  tasks         Task[]
+  contributions Contribution[]
+
+  @@map("projects")
+}
+
+// ==================== 项目成员 ====================
+model ProjectMember {
+  projectId String   @map("project_id")
+  userId    String   @map("user_id")
+  role      Role     @default(MEMBER)
+  joinedAt  DateTime @default(now()) @map("joined_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@map("project_members")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+// ==================== 任务 ====================
+model Task {
+  id           String       @id @default(cuid())
+  projectId    String       @map("project_id")
+  title        String
+  description  String?
+  assigneeId   String?      @map("assignee_id")
+  status       TaskStatus   @default(TODO)
+  priority     Priority     @default(P1)
+  difficulty   Int          @default(1)
+  dependsOn    String?      @map("depends_on")
+  sortOrder    Int          @default(0) @map("sort_order")
+  dueDate      DateTime?    @map("due_date")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  // 关联
+  project  Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee User?   @relation("TaskAssignee", fields: [assigneeId], references: [id])
+
+  @@index([projectId])
+  @@index([assigneeId])
+  @@index([status])
+  @@map("tasks")
+}
+
+enum TaskStatus {
+  TODO         @map("todo")
+  IN_PROGRESS  @map("in_progress")
+  REVIEW       @map("review")
+  DONE         @map("done")
+}
+
+enum Priority {
+  P0
+  P1
+  P2
+}
+
+// ==================== 贡献记录 ====================
+model Contribution {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  userId    String   @map("user_id")
+  type      String
+  targetId  String?  @map("target_id")
+  value     Float    @default(1)
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, userId])
+  @@index([type])
+  @@map("contributions")
+}

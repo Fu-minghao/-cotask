@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoTask - 原型设计</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #F5F5F7; color: #1D1D1F; }
+
+/* ============ 导航 ============ */
+.nav { position: fixed; top: 0; left: 0; right: 0; height: 52px; background: rgba(255,255,255,0.85); backdrop-filter: blur(20px); border-bottom: 1px solid #E5E5EA; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; z-index: 100; }
+.nav-logo { font-size: 18px; font-weight: 700; color: #5E6AD2; letter-spacing: -0.5px; }
+.nav-logo span { color: #1D1D1F; }
+.nav-tabs { display: flex; gap: 4px; }
+.nav-tab { padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; color: #86868B; cursor: pointer; transition: all 0.15s; }
+.nav-tab:hover { background: #F5F5F7; color: #1D1D1F; }
+.nav-tab.active { background: #5E6AD2; color: white; }
+.nav-right { display: flex; align-items: center; gap: 12px; }
+.nav-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #5E6AD2, #2D8CFF); display: flex; align-items: center; justify-content: center; color: white; font-size: 13px; font-weight: 600; }
+
+/* ============ 页面容器 ============ */
+.page { padding-top: 52px; }
+.page-title { padding: 28px 32px 0; }
+.page-title h1 { font-size: 22px; font-weight: 700; color: #1D1D1F; }
+.page-title p { font-size: 13px; color: #86868B; margin-top: 4px; }
+
+/* ============ 通用组件 ============ */
+.card { background: white; border-radius: 12px; border: 1px solid #E5E5EA; }
+.card-header { padding: 16px 20px; border-bottom: 1px solid #F0F0F0; font-size: 14px; font-weight: 600; color: #1D1D1F; display: flex; align-items: center; justify-content: space-between; }
+.card-body { padding: 20px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
+.btn-primary { background: #5E6AD2; color: white; }
+.btn-primary:hover { background: #4E5AC2; }
+.btn-secondary { background: white; color: #1D1D1F; border: 1px solid #D4D4D8; }
+.btn-secondary:hover { background: #F5F5F7; }
+.btn-ghost { background: transparent; color: #86868B; }
+.btn-ghost:hover { background: #F5F5F7; color: #1D1D1F; }
+.badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+.badge-blue { background: #DBEAFE; color: #1E40AF; }
+.badge-green { background: #DCFCE7; color: #166534; }
+.badge-orange { background: #FFF3CD; color: #856404; }
+.badge-red { background: #FEE2E2; color: #991B1B; }
+.badge-purple { background: #EDE9FE; color: #5B21B6; }
+.badge-gray { background: #F3F4F6; color: #4B5563; }
+.input { width: 100%; padding: 8px 12px; border: 1px solid #D4D4D8; border-radius: 8px; font-size: 14px; color: #1D1D1F; outline: none; transition: border-color 0.15s; }
+.input:focus { border-color: #5E6AD2; box-shadow: 0 0 0 3px rgba(94,106,210,0.1); }
+.divider { height: 1px; background: #F0F0F0; margin: 0; }
+.section-title { font-size: 12px; font-weight: 600; color: #86868B; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+
+/* ============ 页面 1: 登录 ============ */
+.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #FAFAFA, #F0F0FF); }
+.login-box { width: 400px; background: white; border-radius: 16px; padding: 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.08); }
+.login-logo { text-align: center; margin-bottom: 32px; }
+.login-logo h1 { font-size: 28px; font-weight: 700; color: #5E6AD2; }
+.login-logo h1 span { color: #1D1D1F; }
+.login-logo p { font-size: 14px; color: #86868B; margin-top: 4px; }
+.login-form { display: flex; flex-direction: column; gap: 16px; }
+.login-form label { font-size: 13px; font-weight: 600; color: #374151; }
+.login-form .input { height: 44px; }
+.login-btn { height: 44px; background: #5E6AD2; color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+.login-btn:hover { background: #4E5AC2; }
+.login-divider { text-align: center; color: #D4D4D8; font-size: 12px; position: relative; margin: 8px 0; }
+.login-divider::before, .login-divider::after { content: ''; position: absolute; top: 50%; width: 40%; height: 1px; background: #E5E5EA; }
+.login-divider::before { left: 0; }
+.login-divider::after { right: 0; }
+.login-social { display: flex; gap: 12px; }
+.login-social-btn { flex: 1; height: 44px; border: 1px solid #E5E5EA; border-radius: 10px; background: white; font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.15s; }
+.login-social-btn:hover { background: #F5F5F7; }
+
+/* ============ 页面 2: 项目列表 ============ */
+.projects-page { padding: 0 32px 32px; }
+.projects-header { display: flex; align-items: center; justify-content: space-between; padding: 28px 0 20px; }
+.projects-header h1 { font-size: 22px; font-weight: 700; }
+.projects-search { width: 280px; position: relative; }
+.projects-search input { padding-left: 36px; }
+.projects-search::before { content: '🔍'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; }
+.projects-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.project-card { background: white; border-radius: 12px; border: 1px solid #E5E5EA; padding: 20px; cursor: pointer; transition: all 0.2s; }
+.project-card:hover { border-color: #5E6AD2; box-shadow: 0 8px 25px rgba(94,106,210,0.1); transform: translateY(-2px); }
+.project-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.project-card-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.project-card h3 { font-size: 15px; font-weight: 600; color: #1D1D1F; margin-bottom: 4px; }
+.project-card p { font-size: 12px; color: #86868B; margin-bottom: 16px; }
+.project-card-meta { display: flex; align-items: center; justify-content: space-between; }
+.project-card-members { display: flex; }
+.project-card-members .avatar { width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; margin-left: -6px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: white; }
+.project-card-members .avatar:first-child { margin-left: 0; }
+.project-card-deadline { font-size: 11px; color: #86868B; display: flex; align-items: center; gap: 4px; }
+.project-progress { margin-top: 12px; }
+.project-progress-bar { height: 4px; background: #F0F0F0; border-radius: 2px; overflow: hidden; }
+.project-progress-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #5E6AD2, #2D8CFF); transition: width 0.5s; }
+.project-progress-text { font-size: 11px; color: #86868B; margin-top: 4px; text-align: right; }
+.new-project-card { border: 2px dashed #D4D4D8; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 180px; background: transparent; }
+.new-project-card:hover { border-color: #5E6AD2; background: rgba(94,106,210,0.03); }
+.new-project-card .plus { width: 40px; height: 40px; border-radius: 50%; background: #F5F5F7; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #86868B; margin-bottom: 8px; }
+.new-project-card:hover .plus { background: #5E6AD2; color: white; }
+.new-project-card span { font-size: 13px; font-weight: 500; color: #86868B; }
+
+/* ============ 页面 3: 项目 Dashboard ============ */
+.dashboard { padding: 0 32px 32px; }
+.dashboard-top { display: flex; align-items: center; justify-content: space-between; padding: 24px 0 20px; }
+.dashboard-top h1 { font-size: 20px; font-weight: 700; }
+.dashboard-top .subtitle { font-size: 13px; color: #86868B; }
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.kpi-card { background: white; border-radius: 12px; border: 1px solid #E5E5EA; padding: 20px; }
+.kpi-card-label { font-size: 12px; color: #86868B; font-weight: 500; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.kpi-card-value { font-size: 28px; font-weight: 700; color: #1D1D1F; }
+.kpi-card-sub { font-size: 12px; color: #22C55E; margin-top: 4px; font-weight: 500; }
+.kpi-card-sub.warn { color: #F59E0B; }
+.dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.dashboard-full { grid-column: 1 / -1; }
+
+/* 贡献度热力图 */
+.heatmap { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; padding: 8px 0; }
+.heatmap-cell { aspect-ratio: 1; border-radius: 3px; background: #F0F0F0; }
+.heatmap-cell.l1 { background: #C6F6D5; }
+.heatmap-cell.l2 { background: #9AE6B4; }
+.heatmap-cell.l3 { background: #68D391; }
+.heatmap-cell.l4 { background: #38A169; }
+
+/* 贡献饼图 (纯 CSS) */
+.pie-chart { width: 160px; height: 160px; border-radius: 50%; background: conic-gradient(#5E6AD2 0% 35%, #2D8CFF 35% 55%, #22C55E 55% 72%, #F59E0B 72% 85%, #EF4444 85% 100%); position: relative; margin: 0 auto; }
+.pie-chart::after { content: ''; position: absolute; top: 30px; left: 30px; right: 30px; bottom: 30px; background: white; border-radius: 50%; }
+.pie-legend { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 16px; }
+.pie-legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #4B5563; }
+.pie-legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+/* 活动流 */
+.activity-list { max-height: 300px; overflow-y: auto; }
+.activity-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #F5F5F7; }
+.activity-item:last-child { border-bottom: none; }
+.activity-avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: white; flex-shrink: 0; }
+.activity-content { flex: 1; }
+.activity-content p { font-size: 13px; color: #374151; line-height: 1.4; }
+.activity-content p strong { font-weight: 600; }
+.activity-time { font-size: 11px; color: #A1A1AA; margin-top: 2px; }
+
+/* ============ 页面 4: 任务看板 ============ */
+.kanban-page { padding: 0 24px 24px; }
+.kanban-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+.kanban-header h1 { font-size: 18px; font-weight: 700; }
+.kanban-filters { display: flex; gap: 8px; }
+.filter-chip { padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 500; background: white; border: 1px solid #E5E5EA; color: #4B5563; cursor: pointer; transition: all 0.15s; }
+.filter-chip:hover { border-color: #D4D4D8; }
+.filter-chip.active { background: #5E6AD2; color: white; border-color: #5E6AD2; }
+.kanban-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; min-height: 500px; }
+.kanban-column { background: #F5F5F7; border-radius: 12px; padding: 12px; }
+.kanban-col-header { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 12px; }
+.kanban-col-header h3 { font-size: 13px; font-weight: 600; color: #374151; display: flex; align-items: center; gap: 8px; }
+.kanban-col-count { background: #E5E5EA; color: #6B7280; padding: 1px 7px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+.kanban-col-header .add-btn { width: 24px; height: 24px; border-radius: 6px; border: none; background: transparent; cursor: pointer; font-size: 16px; color: #A1A1AA; display: flex; align-items: center; justify-content: center; }
+.kanban-col-header .add-btn:hover { background: #E5E5EA; color: #4B5563; }
+.kanban-cards { display: flex; flex-direction: column; gap: 8px; }
+.kanban-card { background: white; border-radius: 10px; padding: 14px; border: 1px solid #E5E5EA; cursor: pointer; transition: all 0.15s; }
+.kanban-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); transform: translateY(-1px); }
+.kanban-card-tags { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.tag { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+.kanban-card h4 { font-size: 13px; font-weight: 600; color: #1D1D1F; margin-bottom: 8px; line-height: 1.4; }
+.kanban-card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.kanban-card-assignee { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: white; }
+.kanban-card-date { font-size: 11px; color: #A1A1AA; }
+.kanban-card-date.overdue { color: #EF4444; font-weight: 600; }
+.kanban-card-priority { width: 3px; height: 100%; border-radius: 2px; position: absolute; left: 0; top: 8px; bottom: 8px; }
+.kanban-card { position: relative; padding-left: 14px; }
+.priority-high { background: #EF4444; }
+.priority-medium { background: #F59E0B; }
+.priority-low { background: #94A3B8; }
+
+/* ============ 页面 5: 贡献度详情 ============ */
+.contrib-page { padding: 0 32px 32px; }
+.contrib-header { display: flex; align-items: center; justify-content: space-between; padding: 24px 0 20px; }
+.contrib-header h1 { font-size: 20px; font-weight: 700; }
+.contrib-tabs { display: flex; gap: 4px; background: #F5F5F7; padding: 3px; border-radius: 10px; }
+.contrib-tab { padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; color: #86868B; cursor: pointer; }
+.contrib-tab.active { background: white; color: #1D1D1F; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.contrib-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.contrib-ranking { }
+.rank-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #F5F5F7; }
+.rank-item:last-child { border-bottom: none; }
+.rank-num { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.rank-1 { background: #FEF3C7; color: #92400E; }
+.rank-2 { background: #F3F4F6; color: #4B5563; }
+.rank-3 { background: #FED7AA; color: #9A3412; }
+.rank-other { background: #F5F5F7; color: #9CA3AF; }
+.rank-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: white; }
+.rank-info { flex: 1; }
+.rank-name { font-size: 14px; font-weight: 600; color: #1D1D1F; }
+.rank-score { font-size: 12px; color: #86868B; }
+.rank-bar { width: 120px; height: 6px; background: #F0F0F0; border-radius: 3px; overflow: hidden; }
+.rank-bar-fill { height: 100%; border-radius: 3px; }
+
+/* 雷达图 (纯 CSS 模拟) */
+.radar-chart { width: 200px; height: 200px; margin: 0 auto; position: relative; }
+.radar-bg { width: 100%; height: 100%; border-radius: 50%; border: 1px solid #E5E5EA; position: absolute; }
+.radar-bg.r2 { width: 75%; height: 75%; top: 12.5%; left: 12.5%; }
+.radar-bg.r3 { width: 50%; height: 50%; top: 25%; left: 25%; }
+.radar-bg.r4 { width: 25%; height: 25%; top: 37.5%; left: 37.5%; }
+.radar-labels { position: absolute; width: 100%; height: 100%; }
+.radar-label { position: absolute; font-size: 10px; color: #86868B; font-weight: 500; }
+.radar-label:nth-child(1) { top: -18px; left: 50%; transform: translateX(-50%); }
+.radar-label:nth-child(2) { top: 20%; right: -30px; }
+.radar-label:nth-child(3) { bottom: 20%; right: -24px; }
+.radar-label:nth-child(4) { bottom: -18px; left: 50%; transform: translateX(-50%); }
+.radar-label:nth-child(5) { bottom: 20%; left: -24px; }
+.radar-label:nth-child(6) { top: 20%; left: -24px; }
+
+/* 热力图 GitHub 风格 */
+.heatmap-grid { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; }
+.heatmap-grid .h { aspect-ratio: 1; border-radius: 3px; }
+.h0 { background: #EBEDF0; }
+.h1 { background: #9BE9A8; }
+.h2 { background: #40C463; }
+.h3 { background: #30A14E; }
+.h4 { background: #216E39; }
+
+/* ============ 页面 6: 文档编辑器 ============ */
+.editor-page { display: flex; height: calc(100vh - 52px); }
+.editor-sidebar { width: 240px; background: #FBFBFA; border-right: 1px solid #E5E5EA; padding: 16px; overflow-y: auto; }
+.editor-sidebar h3 { font-size: 12px; font-weight: 600; color: #86868B; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+.editor-doc-item { padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #374151; cursor: pointer; display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.editor-doc-item:hover { background: #F1F1EF; }
+.editor-doc-item.active { background: #E8E8ED; font-weight: 600; }
+.editor-main { flex: 1; display: flex; flex-direction: column; }
+.editor-toolbar { padding: 8px 16px; border-bottom: 1px solid #E5E5EA; display: flex; align-items: center; gap: 4px; background: white; }
+.tool-btn { width: 32px; height: 32px; border-radius: 6px; border: none; background: transparent; cursor: pointer; font-size: 14px; color: #4B5563; display: flex; align-items: center; justify-content: center; }
+.tool-btn:hover { background: #F5F5F7; }
+.tool-btn.active { background: #EDE9FE; color: #5E6AD2; }
+.tool-sep { width: 1px; height: 20px; background: #E5E5EA; margin: 0 4px; }
+.editor-content { flex: 1; overflow-y: auto; background: white; }
+.editor-paper { max-width: 720px; margin: 0 auto; padding: 48px 80px; }
+.editor-paper h1 { font-size: 28px; font-weight: 700; color: #1D1D1F; margin-bottom: 8px; }
+.editor-paper h2 { font-size: 20px; font-weight: 600; color: #1D1D1F; margin: 24px 0 12px; }
+.editor-paper p { font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 12px; }
+.editor-paper ul { padding-left: 24px; margin-bottom: 12px; }
+.editor-paper li { font-size: 16px; line-height: 1.8; color: #374151; }
+.editor-collab { padding: 8px 16px; border-top: 1px solid #E5E5EA; background: white; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #A1A1AA; }
+.editor-collab-avatars { display: flex; gap: -4px; }
+.editor-collab-avatars .av { width: 22px; height: 22px; border-radius: 50%; border: 2px solid white; margin-left: -4px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: white; }
+.editor-collab-avatars .av:first-child { margin-left: 0; }
+
+/* ============ 页面 7: 互评 ============ */
+.eval-page { padding: 0 32px 32px; max-width: 800px; margin: 0 auto; }
+.eval-header { padding: 28px 0 20px; text-align: center; }
+.eval-header h1 { font-size: 22px; font-weight: 700; }
+.eval-header p { font-size: 14px; color: #86868B; margin-top: 4px; }
+.eval-card { background: white; border-radius: 12px; border: 1px solid #E5E5EA; padding: 24px; margin-bottom: 16px; }
+.eval-member { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #F0F0F0; }
+.eval-member-avatar { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: white; }
+.eval-member-info h3 { font-size: 15px; font-weight: 600; color: #1D1D1F; }
+.eval-member-info p { font-size: 12px; color: #86868B; }
+.eval-dims { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.eval-dim { }
+.eval-dim label { font-size: 13px; font-weight: 600; color: #374151; display: block; margin-bottom: 8px; }
+.eval-stars { display: flex; gap: 4px; }
+.eval-star { width: 32px; height: 32px; border-radius: 8px; background: #F5F5F7; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; transition: all 0.15s; }
+.eval-star:hover { background: #FEF3C7; }
+.eval-star.filled { background: #FEF3C7; }
+.eval-stats { display: flex; gap: 16px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #F0F0F0; }
+.eval-stat { flex: 1; text-align: center; padding: 12px; background: #F9FAFB; border-radius: 8px; }
+.eval-stat-value { font-size: 20px; font-weight: 700; color: #1D1D1F; }
+.eval-stat-label { font-size: 11px; color: #86868B; margin-top: 2px; }
+
+/* ============ 侧边栏 ============ */
+.layout { display: flex; }
+.sidebar { width: 240px; background: white; border-right: 1px solid #E5E5EA; height: calc(100vh - 52px); position: fixed; top: 52px; left: 0; overflow-y: auto; padding: 16px 0; }
+.sidebar-section { padding: 0 12px; margin-bottom: 20px; }
+.sidebar-section-title { font-size: 11px; font-weight: 600; color: #A1A1AA; text-transform: uppercase; letter-spacing: 0.5px; padding: 0 12px; margin-bottom: 4px; }
+.sidebar-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #4B5563; cursor: pointer; transition: all 0.1s; }
+.sidebar-item:hover { background: #F5F5F7; }
+.sidebar-item.active { background: #EDE9FE; color: #5E6AD2; font-weight: 600; }
+.sidebar-item .icon { width: 18px; text-align: center; font-size: 14px; }
+.sidebar-item .count { margin-left: auto; font-size: 11px; background: #F0F0F0; padding: 1px 6px; border-radius: 9999px; color: #86868B; font-weight: 500; }
+.main-content { margin-left: 240px; flex: 1; min-height: calc(100vh - 52px); }
+
+/* ============ 分割线 ============ */
+.page-divider { border: none; border-top: 3px solid #5E6AD2; margin: 40px 0; }
+.page-divider-label { background: #5E6AD2; color: white; padding: 4px 16px; font-size: 12px; font-weight: 600; display: inline-block; border-radius: 0 0 8px 8px; margin-left: 32px; margin-top: -3px; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 页面 1: 登录 ==================== -->
+<div class="login-page">
+  <div class="login-box">
+    <div class="login-logo">
+      <h1>Co<span>Task</span></h1>
+      <p>校园小组作业协作管理平台</p>
+    </div>
+    <div class="login-form">
+      <div>
+        <label>邮箱</label>
+        <input class="input" type="email" placeholder="your@university.edu" style="margin-top:6px;">
+      </div>
+      <div>
+        <label>密码</label>
+        <input class="input" type="password" placeholder="••••••••" style="margin-top:6px;">
+      </div>
+      <button class="login-btn">登录</button>
+      <div class="login-divider">或</div>
+      <div class="login-social">
+        <button class="login-social-btn">📱 微信登录</button>
+        <button class="login-social-btn">🏫 校园账号</button>
+      </div>
+      <p style="text-align:center;font-size:12px;color:#A1A1AA;margin-top:8px;">还没有账号？<a href="#" style="color:#5E6AD2;font-weight:600;">立即注册</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 页面 2: 项目列表 ==================== -->
+<hr class="page-divider">
+<div class="page-divider-label">页面 2 — 项目列表</div>
+
+<div class="page">
+  <div class="projects-page">
+    <div class="projects-header">
+      <h1>我的项目</h1>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <div class="projects-search">
+          <input class="input" placeholder="搜索项目...">
+        </div>
+        <button class="btn btn-primary">+ 新建项目</button>
+      </div>
+    </div>
+    <div class="projects-grid">
+      <!-- 项目卡片 1 -->
+      <div class="project-card">
+        <div class="project-card-head">
+          <div class="project-card-icon" style="background:#EDE9FE;">📊</div>
+          <span class="badge badge-green">进行中</span>
+        </div>
+        <h3>数据结构课程设计</h3>
+        <p>张教授 · 软件工程2班 · 4人小组</p>
+        <div class="project-card-meta">
+          <div class="project-card-members">
+            <div class="avatar" style="background:#5E6AD2;">李</div>
+            <div class="avatar" style="background:#2D8CFF;">王</div>
+            <div class="avatar" style="background:#22C55E;">张</div>
+            <div class="avatar" style="background:#F59E0B;">陈</div>
+          </div>
+          <div class="project-card-deadline">⏰ 6月15日</div>
+        </div>
+        <div class="project-progress">
+          <div class="project-progress-bar"><div class="project-progress-fill" style="width:65%;"></div></div>
+          <div class="project-progress-text">65% 完成</div>
+        </div>
+      </div>
+      <!-- 项目卡片 2 -->
+      <div class="project-card">
+        <div class="project-card-head">
+          <div class="project-card-icon" style="background:#DBEAFE;">📝</div>
+          <span class="badge badge-orange">即将到期</span>
+        </div>
+        <h3>市场营销分析报告</h3>
+        <p>刘教授 · 工商管理1班 · 5人小组</p>
+        <div class="project-card-meta">
+          <div class="project-card-members">
+            <div class="avatar" style="background:#EF4444;">赵</div>
+            <div class="avatar" style="background:#8B5CF6;">钱</div>
+            <div class="avatar" style="background:#EC4899;">孙</div>
+            <div class="avatar" style="background:#14B8A6;">周</div>
+            <div class="avatar" style="background:#F97316;">吴</div>
+          </div>
+          <div class="project-card-deadline" style="color:#EF4444;font-weight:600;">⏰ 2天后</div>
+        </div>
+        <div class="project-progress">
+          <div class="project-progress-bar"><div class="project-progress-fill" style="width:82%;background:linear-gradient(90deg,#F59E0B,#EF4444);"></div></div>
+          <div class="project-progress-text">82% 完成</div>
+        </div>
+      </div>
+      <!-- 项目卡片 3 -->
+      <div class="project-card">
+        <div class="project-card-head">
+          <div class="project-card-icon" style="background:#DCFCE7;">💻</div>
+          <span class="badge badge-blue">进行中</span>
+        </div>
+        <h3>Web 前端开发项目</h3>
+        <p>王教授 · 计科3班 · 3人小组</p>
+        <div class="project-card-meta">
+          <div class="project-card-members">
+            <div class="avatar" style="background:#06B6D4;">林</div>
+            <div class="avatar" style="background:#8B5CF6;">黄</div>
+            <div class="avatar" style="background:#F43F5E;">杨</div>
+          </div>
+          <div class="project-card-deadline">⏰ 6月28日</div>
+        </div>
+        <div class="project-progress">
+          <div class="project-progress-bar"><div class="project-progress-fill" style="width:30%;"></div></div>
+          <div class="project-progress-text">30% 完成</div>
+        </div>
+      </div>
+      <!-- 新建卡片 -->
+      <div class="project-card new-project-card">
+        <div class="plus">+</div>
+        <span>新建项目</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 页面 3: 项目 Dashboard ==================== -->
+<hr class="page-divider">
+<div class="page-divider-label">页面 3 — 项目 Dashboard</div>
+
+<div class="page">
+  <div class="layout">
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">项目</div>
+        <div class="sidebar-item"><span class="icon">📊</span> 数据结构课程设计</div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">导航</div>
+        <div class="sidebar-item active"><span class="icon">📈</span> 概览</div>
+        <div class="sidebar-item"><span class="icon">📋</span> 任务看板 <span class="count">12</span></div>
+        <div class="sidebar-item"><span class="icon">📄</span> 文档协作 <span class="count">5</span></div>
+        <div class="sidebar-item"><span class="icon">📊</span> 贡献度</div>
+        <div class="sidebar-item"><span class="icon">⭐</span> 互评</div>
+        <div class="divider" style="margin:8px 0;"></div>
+        <div class="sidebar-item"><span class="icon">⚙️</span> 项目设置</div>
+      </div>
+    </div>
+    <div class="main-content">
+      <div class="dashboard">
+        <div class="dashboard-top">
+          <div>
+            <h1>📊 数据结构课程设计</h1>
+            <div class="subtitle">张教授 · 软件工程2班 · Deadline: 2026年6月15日</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary">邀请成员</button>
+            <button class="btn btn-primary">+ 新建任务</button>
+          </div>
+        </div>
+        <!-- KPI 卡片 -->
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-card-label">📋 总任务</div>
+            <div class="kpi-card-value">12</div>
+            <div class="kpi-card-sub">8 已完成 · 3 进行中 · 1 待办</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-card-label">👥 成员</div>
+            <div class="kpi-card-value">4</div>
+            <div class="kpi-card-sub">全部在线</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-card-label">⏰ 剩余时间</div>
+            <div class="kpi-card-value">16天</div>
+            <div class="kpi-card-sub warn">进度略慢于预期</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-card-label">✅ 完成率</div>
+            <div class="kpi-card-value">65%</div>
+            <div class="kpi-card-sub">+8% 本周</div>
+          </div>
+        </div>
+        <!-- 图表区域 -->
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header">贡献热力图（近4周）</div>
+            <div class="card-body">
+              <div class="heatmap-grid">
+                <div class="h h2"></div><div class="h h1"></div><div class="h h3"></div><div class="h h0"></div><div class="h h1"></div><div class="h h2"></div><div class="h h4"></div><div class="h h1"></div><div class="h h0"></div><div class="h h2"></div><div class="h h3"></div><div class="h h1"></div><div class="h h0"></div><div class="h h2"></div>
+                <div class="h h1"></div><div class="h h3"></div><div class="h h2"></div><div class="h h1"></div><div class="h h0"></div><div class="h h3"></div><div class="h h2"></div><div class="h h4"></div><div class="h h1"></div><div class="h h0"></div><div class="h h2"></div><div class="h h3"></div><div class="h h1"></div><div class="h h0"></div>
+                <div class="h h3"></div><div class="h h2"></div><div class="h h1"></div><div class="h h4"></div><div class="h h2"></div><div class="h h0"></div><div class="h h1"></div><div class="h h3"></div><div class="h h2"></div><div class="h h1"></div><div class="h h0"></div><div class="h h2"></div><div class="h h3"></div><div class="h h1"></div>
+                <div class="h h0"></div><div class="h h1"></div><div class="h h2"></div><div class="h h1"></div><div class="h h3"></div><div class="h h2"></div><div class="h h0"></div><div class="h h1"></div><div class="h h4"></div><div class="h h2"></div><div class="h h1"></div><div class="h h3"></div><div class="h h0"></div><div class="h h2"></div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:8px;font-size:11px;color:#A1A1AA;">
+                少 <div style="width:10px;height:10px;border-radius:2px;background:#EBEDF0;"></div><div style="width:10px;height:10px;border-radius:2px;background:#9BE9A8;"></div><div style="width:10px;height:10px;border-radius:2px;background:#40C463;"></div><div style="width:10px;height:10px;border-radius:2px;background:#30A14E;"></div><div style="width:10px;height:10px;border-radius:2px;background:#216E39;"></div> 多
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">最近动态</div>
+            <div class="card-body">
+              <div class="activity-list">
+                <div class="activity-item">
+                  <div class="activity-avatar" style="background:#5E6AD2;">李</div>
+                  <div class="activity-content">
+                    <p><strong>李明</strong> 完成了任务「数据库设计文档」</p>
+                    <div class="activity-time">10 分钟前</div>
+                  </div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-avatar" style="background:#2D8CFF;">王</div>
+                  <div class="activity-content">
+                    <p><strong>王芳</strong> 编辑了文档「系统架构设计」</p>
+                    <div class="activity-time">25 分钟前</div>
+                  </div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-avatar" style="background:#22C55E;">张</div>
+                  <div class="activity-content">
+                    <p><strong>张伟</strong> 认领了任务「前端页面开发」</p>
+                    <div class="activity-time">1 小时前</div>
+                  </div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-avatar" style="background:#F59E0B;">陈</div>
+                  <div class="activity-content">
+                    <p><strong>陈静</strong> 在任务「接口设计」下评论了 3 条</p>
+                    <div class="activity-time">2 小时前</div>
+                  </div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-avatar" style="background:#5E6AD2;">李</div>
+                  <div class="activity-content">
+                    <p><strong>李明</strong> 创建了新任务「测试用例编写」</p>
+                    <div class="activity-time">3 小时前</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 页面 4: 任务看板 ==================== -->
+<hr class="page-divider">
+<div class="page-divider-label">页面 4 — 任务看板</div>
+
+<div class="page">
+  <div class="layout">
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">项目</div>
+        <div class="sidebar-item"><span class="icon">📊</span> 数据结构课程设计</div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">导航</div>
+        <div class="sidebar-item"><span class="icon">📈</span> 概览</div>
+        <div class="sidebar-item active"><span class="icon">📋</span> 任务看板 <span class="count">12</span></div>
+        <div class="sidebar-item"><span class="icon">📄</span> 文档协作 <span class="count">5</span></div>
+        <div class="sidebar-item"><span class="icon">📊</span> 贡献度</div>
+        <div class="sidebar-item"><span class="icon">⭐</span> 互评</div>
+      </div>
+    </div>
+    <div class="main-content">
+      <div class="kanban-page">
+        <div class="kanban-header">
+          <h1>任务看板</h1>
+          <div class="kanban-filters">
+            <div class="filter-chip active">全部</div>
+            <div class="filter-chip">我的任务</div>
+            <div class="filter-chip">紧急</div>
+            <div class="filter-chip">本周到期</div>
+          </div>
+        </div>
+        <div class="kanban-board">
+          <!-- 待办 -->
+          <div class="kanban-column">
+            <div class="kanban-col-header">
+              <h3>📥 待办 <span class="kanban-col-count">2</span></h3>
+              <button class="add-btn">+</button>
+            </div>
+            <div class="kanban-cards">
+              <div class="kanban-card">
+                <div class="priority-low kanban-card-priority"></div>
+                <div class="kanban-card-tags"><span class="tag badge-gray">文档</span></div>
+                <h4>编写用户使用手册</h4>
+                <div class="kanban-card-footer">
+                  <div class="kanban-card-assignee" style="background:#F59E0B;">陈</div>
+                  <div class="kanban-card-date">6月10日</div>
+                </div>
+              </div>
+              <div class="kanban-card">
+                <div class="priority-medium kanban-card-priority"></div>
+                <div class="kanban-card-tags"><span class="tag badge-purple">测试</span></div>
+                <h4>编写测试用例</h4>
+                <div class="kanban-card-footer">
+                  <div class="kanban-card-assignee" style="background:#22C55E;">张</div>
+                  <div class="kanban-card-date">6月8日</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 进行中 -->
+          <div class="kanban-column">
+            <div class="kanban-col-header">
+              <h3>🔄 进行中 <span class="kanban-col-count">3</span></h3>
+              <button class="add-btn">+</button>
+            </div>
+            <div class="kanban-cards">
+              <div class="kanban-card">
+                <div class="priority-high kanban-card-priority"></div>
+                <div class="kanban-card-tags"><span class="tag badge-red">紧急</span><span class="tag badge-blue">前端</span></div>
+                <h4>实现用户登录注册页面</h4>
+                <div class="kanban-card-footer">
+                  <div class="kanban-card-assignee" style="background:#5E6AD2;">李</div>
+                  <div class="kanban-card-date overdue">已逾期 2天</div>
+                </div>
+              </div>
+              <div class="kanban-card">
+                <div class="priority-medium kanban-card-priority"></div>
+                <div class="kanban-card-tags"><span class="tag badge-blue">后端</span></div>
+                <h4>API 接口开发（用户模块）</h4>
+                <div class="kanban-card-footer">
+                  <div class="kanban-card-assignee" style="background:#2D8CFF;">王</div>
+                  <div class="kanban-card-date">6月5日</div>
+                </div>
+              </div>
+              <div class="kanban-card">
+                <div class="priority-low kanban-card-priority"></div>
+                <div class="kanban-card-tags"><span class="tag badge-green">设计</span></div>
+                <h4>数据库 ER 图绘制</h4>
+                <div class="kanban-card-footer">
+                  <div class="kanban-card-assignee" style="background:#F59E0B;">陈</div>
+                  <div class="kanban-card-date">6月6日</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 待审核 -->
+          <div class="kanban-column">
+            <div class="kanban-col-header">
+              <h3>👀 待审核 <span class="kanban-col-count">2</span></h3>
+              <button class="add-btn">+</button>
+            </div>
+            <div class="kanban-cards">
+              <div class="kanban-card">
+                <div class="priority-medium kanban-card-priority"></div>
+                <div class="kanban-card-tags"><span class="tag badge-blue">后端</span></div>
+                <h4>数据库设计文档</h4>
+                <div class="kanban-card-footer">
+                  <div class="kanban-card-assignee" style="background:#5E6AD2;">李</div>
+                  <div class="kanban-card-date">等待审核</div>
+                </div>
+              </div>
+              <div class="kanban-card">
+                <div class="priority-low kanban-card-priority"></div>
+                <div class="kanban-card-tags"><span class="tag badge-green">设计</span></div>
+                <h4>UI 界面原型图 v2</h4>
+                <div class="kanban-card-footer">
+                  <div class="kanban-card-assignee" style="background:#22C55E;">张</div>
+                  <div class="kanban-card-date">等待审核</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 已完成 -->
+          <div class="kanban-column">
+            <div class="kanban-col-header">
+              <h3>✅ 已完成 <span class="kanban-col-count">5</span></h3>
+              <button class="add-btn">+</button>
+            </div>
+            <div class="kanban-cards">
+              <div class="kanban-card" style="opacity:0.7;">
+                <div class="kanban-card-tags"><span class="tag badge-gray">文档</span></div>
+                <h4 style="text-decoration:line-through;">需求分析文档</h4>
+                <div class="kanban-card-footer">
+                  <div class="kanban-card-assignee" style="background:#2D8CFF;">王</div>
+                  <div class="kanban-card-date">✅ 5月28日</div>
+                </div>
+              </div>
+              <div class="kanban-card" style="opacity:0.7;">
+                <div class="kanban-card-tags"><span class="tag badge-gray">设计</span></div>
+                <h4 style="text-decoration:line-through;">系统架构设计</h4>
+                <div class="kanban-card-footer">
+                  <div class="kanban-card-assignee" style="background:#5E6AD2;">李</div>
+                  <div class="kanban-card-date">✅ 5月30日</div>
+                </div>
+              </div>
+              <div class="kanban-card" style="opacity:0.7;">
+                <div class="kanban-card-tags"><span class="tag badge-gray">设计</span></div>
+                <h4 style="text-decoration:line-through;">UI 界面原型图 v1</h4>
+                <div class="kanban-card-footer">
+                  <div class="kanban-card-assignee" style="background:#22C55E;">张</div>
+                  <div class="kanban-card-date">✅ 6月1日</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 页面 5: 贡献度 ==================== -->
+<hr class="page-divider">
+<div class="page-divider-label">页面 5 — 贡献度详情</div>
+
+<div class="page">
+  <div class="layout">
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">项目</div>
+        <div class="sidebar-item"><span class="icon">📊</span> 数据结构课程设计</div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">导航</div>
+        <div class="sidebar-item"><span class="icon">📈</span> 概览</div>
+        <div class="sidebar-item"><span class="icon">📋</span> 任务看板 <span class="count">12</span></div>
+        <div class="sidebar-item"><span class="icon">📄</span> 文档协作 <span class="count">5</span></div>
+        <div class="sidebar-item active"><span class="icon">📊</span> 贡献度</div>
+        <div class="sidebar-item"><span class="icon">⭐</span> 互评</div>
+      </div>
+    </div>
+    <div class="main-content">
+      <div class="contrib-page">
+        <div class="contrib-header">
+          <h1>📊 贡献度分析</h1>
+          <div class="contrib-tabs">
+            <div class="contrib-tab active">总览</div>
+            <div class="contrib-tab">个人</div>
+            <div class="contrib-tab">对比</div>
+          </div>
+        </div>
+        <div class="contrib-grid">
+          <!-- 贡献排名 -->
+          <div class="card">
+            <div class="card-header">贡献排名</div>
+            <div class="card-body">
+              <div class="contrib-ranking">
+                <div class="rank-item">
+                  <div class="rank-num rank-1">1</div>
+                  <div class="rank-avatar" style="background:#5E6AD2;">李</div>
+                  <div class="rank-info">
+                    <div class="rank-name">李明</div>
+                    <div class="rank-score">任务 5 · 编辑 42 · 评论 18</div>
+                  </div>
+                  <div class="rank-bar"><div class="rank-bar-fill" style="width:100%;background:#5E6AD2;"></div></div>
+                </div>
+                <div class="rank-item">
+                  <div class="rank-num rank-2">2</div>
+                  <div class="rank-avatar" style="background:#2D8CFF;">王</div>
+                  <div class="rank-info">
+                    <div class="rank-name">王芳</div>
+                    <div class="rank-score">任务 3 · 编辑 35 · 评论 12</div>
+                  </div>
+                  <div class="rank-bar"><div class="rank-bar-fill" style="width:72%;background:#2D8CFF;"></div></div>
+                </div>
+                <div class="rank-item">
+                  <div class="rank-num rank-3">3</div>
+                  <div class="rank-avatar" style="background:#22C55E;">张</div>
+                  <div class="rank-info">
+                    <div class="rank-name">张伟</div>
+                    <div class="rank-score">任务 3 · 编辑 28 · 评论 8</div>
+                  </div>
+                  <div class="rank-bar"><div class="rank-bar-fill" style="width:58%;background:#22C55E;"></div></div>
+                </div>
+                <div class="rank-item">
+                  <div class="rank-num rank-other">4</div>
+                  <div class="rank-avatar" style="background:#F59E0B;">陈</div>
+                  <div class="rank-info">
+                    <div class="rank-name">陈静</div>
+                    <div class="rank-score">任务 1 · 编辑 15 · 评论 6</div>
+                  </div>
+                  <div class="rank-bar"><div class="rank-bar-fill" style="width:35%;background:#F59E0B;"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 贡献分布 -->
+          <div class="card">
+            <div class="card-header">贡献分布</div>
+            <div class="card-body">
+              <div class="pie-chart"></div>
+              <div class="pie-legend">
+                <div class="pie-legend-item"><div class="pie-legend-dot" style="background:#5E6AD2;"></div>李明 35%</div>
+                <div class="pie-legend-item"><div class="pie-legend-dot" style="background:#2D8CFF;"></div>王芳 25%</div>
+                <div class="pie-legend-item"><div class="pie-legend-dot" style="background:#22C55E;"></div>张伟 20%</div>
+                <div class="pie-legend-item"><div class="pie-legend-dot" style="background:#F59E0B;"></div>陈静 15%</div>
+                <div class="pie-legend-item"><div class="pie-legend-dot" style="background:#EF4444;"></div>其他 5%</div>
+              </div>
+            </div>
+          </div>
+          <!-- 个人详情 -->
+          <div class="card dashboard-full">
+            <div class="card-header">
+              <span>李明 — 个人贡献详情</span>
+              <span class="badge badge-purple">综合评分 87.5</span>
+            </div>
+            <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;">
+              <!-- 雷达图 -->
+              <div>
+                <div class="section-title">能力雷达图</div>
+                <div class="radar-chart">
+                  <div class="radar-bg"></div>
+                  <div class="radar-bg r2"></div>
+                  <div class="radar-bg r3"></div>
+                  <div class="radar-bg r4"></div>
+                  <div class="radar-labels">
+                    <div class="radar-label">任务完成</div>
+                    <div class="radar-label">文档编辑</div>
+                    <div class="radar-label">协作互动</div>
+                    <div class="radar-label">时间投入</div>
+                    <div class="radar-label">完成质量</div>
+                    <div class="radar-label">沟通效率</div>
+                  </div>
+                </div>
+              </div>
+              <!-- 各维度得分 -->
+              <div>
+                <div class="section-title">各维度得分</div>
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                  <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>任务完成</span><span style="font-weight:600;">92</span></div><div style="height:6px;background:#F0F0F0;border-radius:3px;"><div style="height:100%;width:92%;background:#5E6AD2;border-radius:3px;"></div></div></div>
+                  <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>文档编辑</span><span style="font-weight:600;">85</span></div><div style="height:6px;background:#F0F0F0;border-radius:3px;"><div style="height:100%;width:85%;background:#2D8CFF;border-radius:3px;"></div></div></div>
+                  <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>协作互动</span><span style="font-weight:600;">78</span></div><div style="height:6px;background:#F0F0F0;border-radius:3px;"><div style="height:100%;width:78%;background:#22C55E;border-radius:3px;"></div></div></div>
+                  <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>时间投入</span><span style="font-weight:600;">88</span></div><div style="height:6px;background:#F0F0F0;border-radius:3px;"><div style="height:100%;width:88%;background:#F59E0B;border-radius:3px;"></div></div></div>
+                  <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>完成质量</span><span style="font-weight:600;">90</span></div><div style="height:6px;background:#F0F0F0;border-radius:3px;"><div style="height:100%;width:90%;background:#8B5CF6;border-radius:3px;"></div></div></div>
+                </div>
+              </div>
+              <!-- 本周活动 -->
+              <div>
+                <div class="section-title">本周热力图</div>
+                <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:16px;">
+                  <div class="h h0" style="aspect-ratio:1;border-radius:3px;"></div>
+                  <div class="h h2" style="aspect-ratio:1;border-radius:3px;"></div>
+                  <div class="h h3" style="aspect-ratio:1;border-radius:3px;"></div>
+                  <div class="h h1" style="aspect-ratio:1;border-radius:3px;"></div>
+                  <div class="h h4" style="aspect-ratio:1;border-radius:3px;"></div>
+                  <div class="h h2" style="aspect-ratio:1;border-radius:3px;"></div>
+                  <div class="h h1" style="aspect-ratio:1;border-radius:3px;"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:#A1A1AA;margin-bottom:4px;">
+                  <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+                </div>
+                <div class="section-title" style="margin-top:16px;">数据概览</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <div style="background:#F9FAFB;padding:12px;border-radius:8px;text-align:center;">
+                    <div style="font-size:20px;font-weight:700;color:#5E6AD2;">42</div>
+                    <div style="font-size:11px;color:#86868B;">文档编辑</div>
+                  </div>
+                  <div style="background:#F9FAFB;padding:12px;border-radius:8px;text-align:center;">
+                    <div style="font-size:20px;font-weight:700;color:#2D8CFF;">18</div>
+                    <div style="font-size:11px;color:#86868B;">评论互动</div>
+                  </div>
+                  <div style="background:#F9FAFB;padding:12px;border-radius:8px;text-align:center;">
+                    <div style="font-size:20px;font-weight:700;color:#22C55E;">5</div>
+                    <div style="font-size:11px;color:#86868B;">完成任务</div>
+                  </div>
+                  <div style="background:#F9FAFB;padding:12px;border-radius:8px;text-align:center;">
+                    <div style="font-size:20px;font-weight:700;color:#F59E0B;">28h</div>
+                    <div style="font-size:11px;color:#86868B;">在线时长</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 页面 6: 文档编辑器 ==================== -->
+<hr class="page-divider">
+<div class="page-divider-label">页面 6 — 文档协作编辑器</div>
+
+<div class="page">
+  <div class="editor-page">
+    <div class="editor-sidebar">
+      <h3>项目文档</h3>
+      <div class="editor-doc-item active">📄 系统架构设计</div>
+      <div class="editor-doc-item">📄 数据库设计文档</div>
+      <div class="editor-doc-item">📄 需求分析报告</div>
+      <div class="editor-doc-item">📄 API 接口文档</div>
+      <div class="editor-doc-item">📄 测试计划</div>
+      <div style="margin-top:16px;">
+        <button class="btn btn-ghost" style="width:100%;justify-content:center;font-size:12px;">+ 新建文档</button>
+      </div>
+    </div>
+    <div class="editor-main">
+      <div class="editor-toolbar">
+        <button class="tool-btn active"><b>B</b></button>
+        <button class="tool-btn"><i>I</i></button>
+        <button class="tool-btn"><u>U</u></button>
+        <button class="tool-btn"><s>S</s></button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn">H1</button>
+        <button class="tool-btn">H2</button>
+        <button class="tool-btn">H3</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn">•</button>
+        <button class="tool-btn">1.</button>
+        <button class="tool-btn">☐</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn">🔗</button>
+        <button class="tool-btn">🖼️</button>
+        <button class="tool-btn">📊</button>
+        <button class="tool-btn">💻</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn">💬</button>
+      </div>
+      <div class="editor-content">
+        <div class="editor-paper">
+          <h1>系统架构设计</h1>
+          <p style="color:#A1A1AA;font-size:13px;margin-bottom:24px;">最后编辑：李明 · 25 分钟前 · 版本 12</p>
+          <h2>1. 系统概述</h2>
+          <p>本系统采用 B/S 架构（Browser/Server），前端使用 React 框架，后端使用 Node.js + Express，数据库使用 MySQL。系统整体分为三个层次：</p>
+          <ul>
+            <li><strong>表现层（Presentation Layer）：</strong>负责用户界面展示和交互，采用 React + Ant Design 组件库</li>
+            <li><strong>业务逻辑层（Business Logic Layer）：</strong>处理核心业务逻辑，包括用户管理、订单处理、数据统计等</li>
+            <li><strong>数据访问层（Data Access Layer）：</strong>负责与数据库交互，使用 Sequelize ORM 框架</li>
+          </ul>
+          <h2>2. 技术选型</h2>
+          <p>前端技术栈：React 18 + TypeScript + Vite + Zustand + Tailwind CSS</p>
+          <p>后端技术栈：Node.js + Express + PostgreSQL + Prisma</p>
+          <p>部署方案：Docker + Nginx + 阿里云 ECS</p>
+          <h2>3. 模块划分</h2>
+          <p>系统功能模块划分如下图所示。每个模块之间通过 RESTful API 进行通信，数据格式统一使用 JSON。</p>
+        </div>
+      </div>
+      <div class="editor-collab">
+        <div class="editor-collab-avatars">
+          <div class="av" style="background:#5E6AD2;">李</div>
+          <div class="av" style="background:#2D8CFF;">王</div>
+          <div class="av" style="background:#22C55E;">张</div>
+        </div>
+        <span>3 人正在编辑 · 自动保存于 10 秒前</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 页面 7: 互评 ==================== -->
+<hr class="page-divider">
+<div class="page-divider-label">页面 7 — 团队互评</div>
+
+<div class="page">
+  <div class="eval-page">
+    <div class="eval-header">
+      <h1>⭐ 团队互评</h1>
+      <p>请根据团队成员的实际表现进行评分，评分将作为最终成绩的参考依据</p>
+    </div>
+
+    <!-- 互评卡片 -->
+    <div class="eval-card">
+      <div class="eval-member">
+        <div class="eval-member-avatar" style="background:#5E6AD2;">李</div>
+        <div class="eval-member-info">
+          <h3>李明</h3>
+          <p>任务 5 · 编辑 42 · 综合贡献 35%</p>
+        </div>
+      </div>
+      <div class="eval-dims">
+        <div class="eval-dim">
+          <label>工作态度</label>
+          <div class="eval-stars">
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+          </div>
+        </div>
+        <div class="eval-dim">
+          <label>工作质量</label>
+          <div class="eval-stars">
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star">⭐</div>
+          </div>
+        </div>
+        <div class="eval-dim">
+          <label>协作精神</label>
+          <div class="eval-stars">
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star">⭐</div>
+          </div>
+        </div>
+        <div class="eval-dim">
+          <label>沟通能力</label>
+          <div class="eval-stars">
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+          </div>
+        </div>
+      </div>
+      <div class="eval-stats">
+        <div class="eval-stat">
+          <div class="eval-stat-value">4.5</div>
+          <div class="eval-stat-label">平均分</div>
+        </div>
+        <div class="eval-stat">
+          <div class="eval-stat-value">92</div>
+          <div class="eval-stat-label">贡献度</div>
+        </div>
+        <div class="eval-stat">
+          <div class="eval-stat-value">0</div>
+          <div class="eval-stat-label">逾期任务</div>
+        </div>
+        <div class="eval-stat">
+          <div class="eval-stat-value">28h</div>
+          <div class="eval-stat-label">总工时</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="eval-card">
+      <div class="eval-member">
+        <div class="eval-member-avatar" style="background:#F59E0B;">陈</div>
+        <div class="eval-member-info">
+          <h3>陈静</h3>
+          <p>任务 1 · 编辑 15 · 综合贡献 15%</p>
+        </div>
+      </div>
+      <div class="eval-dims">
+        <div class="eval-dim">
+          <label>工作态度</label>
+          <div class="eval-stars">
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star">⭐</div>
+            <div class="eval-star">⭐</div>
+          </div>
+        </div>
+        <div class="eval-dim">
+          <label>工作质量</label>
+          <div class="eval-stars">
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star">⭐</div>
+            <div class="eval-star">⭐</div>
+          </div>
+        </div>
+        <div class="eval-dim">
+          <label>协作精神</label>
+          <div class="eval-stars">
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star">⭐</div>
+            <div class="eval-star">⭐</div>
+            <div class="eval-star">⭐</div>
+          </div>
+        </div>
+        <div class="eval-dim">
+          <label>沟通能力</label>
+          <div class="eval-stars">
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star filled">⭐</div>
+            <div class="eval-star">⭐</div>
+            <div class="eval-star">⭐</div>
+            <div class="eval-star">⭐</div>
+          </div>
+        </div>
+      </div>
+      <div class="eval-stats">
+        <div class="eval-stat">
+          <div class="eval-stat-value">2.5</div>
+          <div class="eval-stat-label">平均分</div>
+        </div>
+        <div class="eval-stat">
+          <div class="eval-stat-value">35</div>
+          <div class="eval-stat-label">贡献度</div>
+        </div>
+        <div class="eval-stat">
+          <div class="eval-stat-value">1</div>
+          <div class="eval-stat-label">逾期任务</div>
+        </div>
+        <div class="eval-stat">
+          <div class="eval-stat-value">12h</div>
+          <div class="eval-stat-label">总工时</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center;padding:20px;">
+      <button class="btn btn-primary" style="padding:12px 32px;font-size:14px;">提交评分</button>
+    </div>
+  </div>
+</div>
+
+<div style="height:60px;"></div>
+</body>
+</html>

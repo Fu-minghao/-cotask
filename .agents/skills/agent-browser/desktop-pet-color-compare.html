@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>桌面宠物 - 配色方案对比</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #F5F5F5;
+      padding: 24px;
+    }
+    h1 { text-align: center; margin-bottom: 24px; color: #333; }
+    .schemes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; max-width: 1200px; margin: 0 auto; }
+
+    /* 方案卡片 */
+    .scheme {
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    .scheme-title {
+      padding: 16px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 18px;
+      color: white;
+    }
+
+    /* 方案A：温暖治愈系 */
+    .scheme-a { background: linear-gradient(135deg, #FFF7ED, #FFE4D6); }
+    .scheme-a .scheme-title { background: linear-gradient(135deg, #FF9B50, #FFB976); }
+    .scheme-a .pet-area { background: white; }
+    .scheme-a .action-btn { background: linear-gradient(135deg, #FF9B50, #FFB976); color: white; }
+    .scheme-a .status-fill-hunger { background: #F59E0B; }
+    .scheme-a .status-fill-happiness { background: #EC4899; }
+    .scheme-a .status-fill-energy { background: #10B981; }
+    .scheme-a .status-fill-clean { background: #3B82F6; }
+    .scheme-a .nav-active { color: #FF9B50; }
+
+    /* 方案B：梦幻少女系 */
+    .scheme-b { background: linear-gradient(135deg, #FAF5FF, #F3E8FF); }
+    .scheme-b .scheme-title { background: linear-gradient(135deg, #A78BFA, #C4B5FD); }
+    .scheme-b .pet-area { background: white; }
+    .scheme-b .action-btn { background: linear-gradient(135deg, #A78BFA, #C4B5FD); color: white; }
+    .scheme-b .status-fill-hunger { background: #F59E0B; }
+    .scheme-b .status-fill-happiness { background: #EC4899; }
+    .scheme-b .status-fill-energy { background: #8B5CF6; }
+    .scheme-b .status-fill-clean { background: #06B6D4; }
+    .scheme-b .nav-active { color: #A78BFA; }
+    .scheme-b .level-badge { background: rgba(167,139,250,0.1); color: #A78BFA; }
+
+    /* 方案C：清新自然系 */
+    .scheme-c { background: linear-gradient(135deg, #F0FFF4, #DCFCE7); }
+    .scheme-c .scheme-title { background: linear-gradient(135deg, #6BCB77, #90EE90); }
+    .scheme-c .pet-area { background: white; }
+    .scheme-c .action-btn { background: linear-gradient(135deg, #6BCB77, #90EE90); color: white; }
+    .scheme-c .status-fill-hunger { background: #F59E0B; }
+    .scheme-c .status-fill-happiness { background: #FF6B6B; }
+    .scheme-c .status-fill-energy { background: #10B981; }
+    .scheme-c .status-fill-clean { background: #38BDF8; }
+    .scheme-c .nav-active { color: #6BCB77; }
+    .scheme-c .level-badge { background: rgba(107,203,119,0.1); color: #6BCB77; }
+
+    /* 通用组件 */
+    .pet-area {
+      margin: 16px;
+      border-radius: 20px;
+      padding: 16px;
+      text-align: center;
+    }
+    .pet-name { font-size: 20px; font-weight: 700; color: #333; cursor: pointer; }
+    .pet-name:hover::after { content: ' ✏️'; font-size: 14px; }
+    .level-badge {
+      display: inline-block;
+      font-size: 12px;
+      padding: 2px 10px;
+      border-radius: 10px;
+      background: rgba(255,155,80,0.1);
+      color: #FF9B50;
+      margin-top: 4px;
+    }
+
+    /* 宠物SVG */
+    .pet-svg-wrap { width: 140px; height: 140px; margin: 12px auto; animation: float 3s ease-in-out infinite; }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    .pet-svg-wrap svg { width: 100%; height: 100%; }
+
+    /* 状态指示 */
+    .mood-row { display: flex; justify-content: center; gap: 10px; margin: 8px 0; }
+    .mood-item { font-size: 12px; background: rgba(255,255,255,0.8); padding: 3px 8px; border-radius: 12px; display: flex; align-items: center; gap: 3px; }
+
+    /* 按钮行 */
+    .actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+    .action-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+      transition: all 0.15s;
+    }
+    .action-btn:hover { transform: translateY(-2px); }
+
+    /* 状态栏 */
+    .status-panel { padding: 0 16px 16px; }
+    .status-card { background: white; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+    .status-title { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 8px; }
+    .status-bar { margin-bottom: 6px; }
+    .status-bar-header { display: flex; justify-content: space-between; font-size: 11px; color: #888; margin-bottom: 3px; }
+    .status-bar-track { height: 6px; background: #F3F4F6; border-radius: 3px; overflow: hidden; }
+    .status-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+
+    /* 底部导航 */
+    .bottom-nav { display: flex; justify-content: space-around; padding: 10px; background: white; border-top: 1px solid #F3F4F6; }
+    .nav-item { text-align: center; font-size: 11px; color: #999; }
+    .nav-item .nav-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+    .nav-active { font-weight: 600; }
+
+    /* 色块展示 */
+    .colors { padding: 16px; }
+    .color-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .color-swatch {
+      flex: 1;
+      height: 32px;
+      border-radius: 8px;
+      position: relative;
+    }
+    .color-swatch::after {
+      content: attr(data-hex);
+      position: absolute;
+      bottom: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      color: #999;
+      white-space: nowrap;
+    }
+    .color-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+  <h1>桌面宠物 - 配色方案对比</h1>
+
+  <div class="schemes">
+
+    <!-- 方案A：温暖治愈系 -->
+    <div class="scheme scheme-a">
+      <div class="scheme-title">方案A：温暖治愈系</div>
+      <div class="pet-area">
+        <div class="pet-name">小萌</div>
+        <span class="level-badge">Lv.2</span>
+        <div class="pet-svg-wrap">
+          <svg viewBox="0 0 200 200">
+            <ellipse cx="100" cy="130" rx="45" ry="35" fill="#FFB366"/>
+            <polygon points="62,72 52,45 77,62" fill="#FFB366"/>
+            <polygon points="138,72 148,45 123,62" fill="#FFB366"/>
+            <polygon points="65,70 58,52 74,64" fill="#FF9B9B"/>
+            <polygon points="135,70 142,52 126,64" fill="#FF9B9B"/>
+            <circle cx="100" cy="92" r="38" fill="#FFB366"/>
+            <ellipse cx="83" cy="88" rx="9" ry="11" fill="white"/>
+            <ellipse cx="117" cy="88" rx="9" ry="11" fill="white"/>
+            <circle cx="85" cy="90" r="5" fill="#333"/>
+            <circle cx="119" cy="90" r="5" fill="#333"/>
+            <circle cx="87" cy="87" r="2" fill="white"/>
+            <circle cx="121" cy="87" r="2" fill="white"/>
+            <ellipse cx="100" cy="100" rx="4" ry="3" fill="#FF9B9B"/>
+            <path d="M92,106 Q100,113 108,106" stroke="#333" stroke-width="2" fill="none"/>
+            <ellipse cx="68" cy="102" rx="7" ry="4" fill="#FFB6C1" opacity="0.5"/>
+            <ellipse cx="132" cy="102" rx="7" ry="4" fill="#FFB6C1" opacity="0.5"/>
+            <ellipse cx="100" cy="142" rx="28" ry="18" fill="#FFF5E6"/>
+            <ellipse cx="78" cy="163" rx="10" ry="6" fill="#FFB366"/>
+            <ellipse cx="122" cy="163" rx="10" ry="6" fill="#FFB366"/>
+            <path d="M145,128 Q162,110 158,92" stroke="#FFB366" stroke-width="7" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="mood-row">
+          <span class="mood-item">🍖 饱食</span>
+          <span class="mood-item">💖 开心</span>
+          <span class="mood-item">⚡ 精力</span>
+        </div>
+        <div class="actions">
+          <button class="action-btn">🍖 喂食</button>
+          <button class="action-btn">🎾 玩耍</button>
+          <button class="action-btn">🤗 抚摸</button>
+        </div>
+      </div>
+      <div class="status-panel">
+        <div class="status-card">
+          <div class="status-title">状态</div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>🍖 饱食度</span><span>80</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-hunger" style="width:80%"></div></div>
+          </div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>💖 快乐值</span><span>70</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-happiness" style="width:70%"></div></div>
+          </div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>⚡ 精力值</span><span>90</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-energy" style="width:90%"></div></div>
+          </div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>💧 清洁度</span><span>85</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-clean" style="width:85%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="colors">
+        <div class="color-label">主色</div>
+        <div class="color-row">
+          <div class="color-swatch" style="background:#FF9B50" data-hex="#FF9B50"></div>
+          <div class="color-swatch" style="background:#FFB976" data-hex="#FFB976"></div>
+          <div class="color-swatch" style="background:#FFF7ED" data-hex="#FFF7ED"></div>
+          <div class="color-swatch" style="background:#FFE4D6" data-hex="#FFE4D6"></div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-item nav-active"><span class="nav-icon">🏠</span>Home</div>
+        <div class="nav-item"><span class="nav-icon">✨</span>Customize</div>
+        <div class="nav-item"><span class="nav-icon">🌍</span>Explore</div>
+        <div class="nav-item"><span class="nav-icon">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <!-- 方案B：梦幻少女系 -->
+    <div class="scheme scheme-b">
+      <div class="scheme-title">方案B：梦幻少女系</div>
+      <div class="pet-area">
+        <div class="pet-name">小萌</div>
+        <span class="level-badge">Lv.2</span>
+        <div class="pet-svg-wrap">
+          <svg viewBox="0 0 200 200">
+            <ellipse cx="100" cy="130" rx="45" ry="35" fill="#E8D5F5"/>
+            <polygon points="62,72 52,45 77,62" fill="#E8D5F5"/>
+            <polygon points="138,72 148,45 123,62" fill="#E8D5F5"/>
+            <polygon points="65,70 58,52 74,64" fill="#F9A8D4"/>
+            <polygon points="135,70 142,52 126,64" fill="#F9A8D4"/>
+            <circle cx="100" cy="92" r="38" fill="#E8D5F5"/>
+            <ellipse cx="83" cy="88" rx="9" ry="11" fill="white"/>
+            <ellipse cx="117" cy="88" rx="9" ry="11" fill="white"/>
+            <circle cx="85" cy="90" r="5" fill="#7C3AED"/>
+            <circle cx="119" cy="90" r="5" fill="#7C3AED"/>
+            <circle cx="87" cy="87" r="2" fill="white"/>
+            <circle cx="121" cy="87" r="2" fill="white"/>
+            <ellipse cx="100" cy="100" rx="4" ry="3" fill="#F9A8D4"/>
+            <path d="M92,106 Q100,113 108,106" stroke="#7C3AED" stroke-width="2" fill="none"/>
+            <ellipse cx="68" cy="102" rx="7" ry="4" fill="#F9A8D4" opacity="0.5"/>
+            <ellipse cx="132" cy="102" rx="7" ry="4" fill="#F9A8D4" opacity="0.5"/>
+            <ellipse cx="100" cy="142" rx="28" ry="18" fill="#F5F0FF"/>
+            <ellipse cx="78" cy="163" rx="10" ry="6" fill="#E8D5F5"/>
+            <ellipse cx="122" cy="163" rx="10" ry="6" fill="#E8D5F5"/>
+            <path d="M145,128 Q162,110 158,92" stroke="#E8D5F5" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <!-- 蝴蝶结 -->
+            <circle cx="75" cy="60" r="6" fill="#F9A8D4"/>
+            <circle cx="65" cy="55" r="5" fill="#F9A8D4"/>
+            <circle cx="85" cy="55" r="5" fill="#F9A8D4"/>
+          </svg>
+        </div>
+        <div class="mood-row">
+          <span class="mood-item">🍖 饱食</span>
+          <span class="mood-item">💖 开心</span>
+          <span class="mood-item">⚡ 精力</span>
+        </div>
+        <div class="actions">
+          <button class="action-btn">🍖 喂食</button>
+          <button class="action-btn">🎾 玩耍</button>
+          <button class="action-btn">🤗 抚摸</button>
+        </div>
+      </div>
+      <div class="status-panel">
+        <div class="status-card">
+          <div class="status-title">状态</div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>🍖 饱食度</span><span>80</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-hunger" style="width:80%"></div></div>
+          </div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>💖 快乐值</span><span>70</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-happiness" style="width:70%"></div></div>
+          </div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>⚡ 精力值</span><span>90</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-energy" style="width:90%"></div></div>
+          </div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>💧 清洁度</span><span>85</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-clean" style="width:85%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="colors">
+        <div class="color-label">主色</div>
+        <div class="color-row">
+          <div class="color-swatch" style="background:#A78BFA" data-hex="#A78BFA"></div>
+          <div class="color-swatch" style="background:#C4B5FD" data-hex="#C4B5FD"></div>
+          <div class="color-swatch" style="background:#FAF5FF" data-hex="#FAF5FF"></div>
+          <div class="color-swatch" style="background:#F9A8D4" data-hex="#F9A8D4"></div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-item nav-active"><span class="nav-icon">🏠</span>Home</div>
+        <div class="nav-item"><span class="nav-icon">✨</span>Customize</div>
+        <div class="nav-item"><span class="nav-icon">🌍</span>Explore</div>
+        <div class="nav-item"><span class="nav-icon">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <!-- 方案C：清新自然系 -->
+    <div class="scheme scheme-c">
+      <div class="scheme-title">方案C：清新自然系</div>
+      <div class="pet-area">
+        <div class="pet-name">小萌</div>
+        <span class="level-badge">Lv.2</span>
+        <div class="pet-svg-wrap">
+          <svg viewBox="0 0 200 200">
+            <ellipse cx="100" cy="130" rx="45" ry="35" fill="#A8E6CF"/>
+            <polygon points="62,72 52,45 77,62" fill="#A8E6CF"/>
+            <polygon points="138,72 148,45 123,62" fill="#A8E6CF"/>
+            <polygon points="65,70 58,52 74,64" fill="#FF9B9B"/>
+            <polygon points="135,70 142,52 126,64" fill="#FF9B9B"/>
+            <circle cx="100" cy="92" r="38" fill="#A8E6CF"/>
+            <ellipse cx="83" cy="88" rx="9" ry="11" fill="white"/>
+            <ellipse cx="117" cy="88" rx="9" ry="11" fill="white"/>
+            <circle cx="85" cy="90" r="5" fill="#333"/>
+            <circle cx="119" cy="90" r="5" fill="#333"/>
+            <circle cx="87" cy="87" r="2" fill="white"/>
+            <circle cx="121" cy="87" r="2" fill="white"/>
+            <ellipse cx="100" cy="100" rx="4" ry="3" fill="#FF9B9B"/>
+            <path d="M92,106 Q100,113 108,106" stroke="#333" stroke-width="2" fill="none"/>
+            <ellipse cx="68" cy="102" rx="7" ry="4" fill="#FFB6C1" opacity="0.5"/>
+            <ellipse cx="132" cy="102" rx="7" ry="4" fill="#FFB6C1" opacity="0.5"/>
+            <ellipse cx="100" cy="142" rx="28" ry="18" fill="#E8FFF0"/>
+            <ellipse cx="78" cy="163" rx="10" ry="6" fill="#A8E6CF"/>
+            <ellipse cx="122" cy="163" rx="10" ry="6" fill="#A8E6CF"/>
+            <path d="M145,128 Q162,110 158,92" stroke="#A8E6CF" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <!-- 叶子装饰 -->
+            <ellipse cx="60" cy="50" rx="8" ry="4" fill="#6BCB77" transform="rotate(-30 60 50)"/>
+            <ellipse cx="140" cy="50" rx="8" ry="4" fill="#6BCB77" transform="rotate(30 140 50)"/>
+          </svg>
+        </div>
+        <div class="mood-row">
+          <span class="mood-item">🍖 饱食</span>
+          <span class="mood-item">💖 开心</span>
+          <span class="mood-item">⚡ 精力</span>
+        </div>
+        <div class="actions">
+          <button class="action-btn">🍖 喂食</button>
+          <button class="action-btn">🎾 玩耍</button>
+          <button class="action-btn">🤗 抚摸</button>
+        </div>
+      </div>
+      <div class="status-panel">
+        <div class="status-card">
+          <div class="status-title">状态</div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>🍖 饱食度</span><span>80</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-hunger" style="width:80%"></div></div>
+          </div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>💖 快乐值</span><span>70</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-happiness" style="width:70%"></div></div>
+          </div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>⚡ 精力值</span><span>90</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-energy" style="width:90%"></div></div>
+          </div>
+          <div class="status-bar">
+            <div class="status-bar-header"><span>💧 清洁度</span><span>85</span></div>
+            <div class="status-bar-track"><div class="status-bar-fill status-fill-clean" style="width:85%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="colors">
+        <div class="color-label">主色</div>
+        <div class="color-row">
+          <div class="color-swatch" style="background:#6BCB77" data-hex="#6BCB77"></div>
+          <div class="color-swatch" style="background:#90EE90" data-hex="#90EE90"></div>
+          <div class="color-swatch" style="background:#F0FFF4" data-hex="#F0FFF4"></div>
+          <div class="color-swatch" style="background:#FF6B6B" data-hex="#FF6B6B"></div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-item nav-active"><span class="nav-icon">🏠</span>Home</div>
+        <div class="nav-item"><span class="nav-icon">✨</span>Customize</div>
+        <div class="nav-item"><span class="nav-icon">🌍</span>Explore</div>
+        <div class="nav-item"><span class="nav-icon">👤</span>Profile</div>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
