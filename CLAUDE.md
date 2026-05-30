@@ -12,25 +12,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # 安装依赖
 pnpm install
 
-# 配置环境变量
+# 配置环境变量（.env 放在仓库根目录，不在 packages/server/ 下）
 cp .env.example .env
 
-# 启动 PostgreSQL（Docker）
+# 启动 PostgreSQL（Docker 或本地安装均可，端口 5432，密码 postgres）
 docker run --name cotask-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=cotask -p 5432:5432 -d postgres
 
 # 初始化数据库（创建表）
 pnpm db:push
 
 # 启动全部开发服务器
-pnpm dev
-
-# 单独启动前端/后端
-pnpm dev:web        # http://localhost:3000
-pnpm dev:server     # http://localhost:8000
+pnpm dev            # 前端 localhost:3000 + 后端 localhost:8000
+pnpm dev:web        # 仅前端
+pnpm dev:server     # 仅后端
 
 # Prisma 工具
-pnpm db:generate    # 重新生成 Prisma Client
-pnpm db:studio      # 打开 Prisma Studio 图形化管理
+pnpm db:generate    # schema 变更后重新生成 Prisma Client
+pnpm db:push        # 同步 schema 到数据库（开发用，不用写 migration）
+pnpm db:studio      # 图形化数据库管理
 ```
 
 ## Architecture
@@ -50,17 +49,29 @@ pnpm workspace monorepo，三个包：
 - API 响应格式：`{ code: 0, message: 'success', data: ... }`（通过 `src/utils/response.ts`）
 - 认证：JWT access token，通过 Authorization: Bearer header 传递
 - Socket.IO：`src/socket/handlers/`，当前有 presence handler
-- `.env` 文件放在**仓库根目录**，server 通过 `import.meta.url` 定位加载（不是 packages/server/ 下）
 - 请求校验：路由文件中用 Zod schema 定义，通过 `validate(schema)` 中间件应用
+- 数据库 schema：`prisma/schema.prisma`，用 `prisma db push` 同步（开发阶段不用 migration）
 
 ### 前端约定
 
 - 状态管理：Zustand，按功能域拆分 store（`features/*/auth.store.ts`）
-- 页面组件：`src/pages/`，功能组件：`src/features/*/`
-- 布局：`src/components/layout/`（AuthLayout 用于登录页，AppLayout 用于主应用，ProtectedRoute 做鉴权）
+- 页面组件：`src/pages/`（薄层，re-export 自 `src/features/*/`）
+- 功能组件：`src/features/*/`（包含 page、store、api、子组件）
+- 布局：`src/components/layout/`（AuthLayout 登录页，AppLayout 主应用，ProtectedRoute 鉴权）
 - UI 基础组件：`src/components/ui/`（Button/Input/Modal/Badge/Avatar/Spinner）
-- 拖拽看板：使用 `@dnd-kit`
-- 路由：react-router-dom v6
+- 拖拽看板：`@dnd-kit`（DndContext + useDroppable 列 + useSortable 卡片）
+- HTTP 请求：axios 实例 `src/lib/api.ts`，自动附加 Bearer token
+- 路由：react-router-dom v6，路由定义在 `App.tsx`
+
+## Database Schema
+
+5 张表，通过 Prisma 管理：
+
+- **users** — 用户（email 唯一，skillTags 技能标签）
+- **projects** — 项目（inviteCode 邀请码，course 课程）
+- **project_members** — 项目成员（复合主键 projectId+userId，角色 OWNER/ADMIN/MEMBER）
+- **tasks** — 任务（状态 TODO/IN_PROGRESS/REVIEW/DONE，优先级 P0/P1/P2）
+- **contributions** — 贡献记录（type 类型 + value 分值 + metadata JSON）
 
 ## Core Innovation (Software Copyright)
 
