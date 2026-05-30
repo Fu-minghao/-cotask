@@ -50,6 +50,8 @@ pnpm workspace monorepo，三个包：
 - API 响应格式：`{ code: 0, message: 'success', data: ... }`（通过 `src/utils/response.ts`）
 - 认证：JWT access token，通过 Authorization: Bearer header 传递
 - Socket.IO：`src/socket/handlers/`，当前有 presence handler
+- `.env` 文件放在**仓库根目录**，server 通过 `import.meta.url` 定位加载（不是 packages/server/ 下）
+- 请求校验：路由文件中用 Zod schema 定义，通过 `validate(schema)` 中间件应用
 
 ### 前端约定
 
