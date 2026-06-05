@@ -91,7 +91,8 @@ export const projectService = {
         tasks: { where: { status: 'DONE' }, select: { id: true } },
       },
     })
-    return formatProject(full!)
+    if (!full) throw new AppError(404, '项目不存在')
+    return formatProject(full)
   },
 
   async getMembers(projectId: string): Promise<ProjectMember[]> {

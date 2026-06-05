@@ -8,7 +8,7 @@ import Spinner from '@/components/ui/Spinner'
 import { formatDate, daysUntil } from '@/lib/utils'
 
 export default function ProjectListPage() {
-  const { projects, isLoading, fetchProjects, createProject, joinProject } = useProjectsStore()
+  const { projects, isLoading, error, fetchProjects, createProject, joinProject } = useProjectsStore()
   const [showCreate, setShowCreate] = useState(false)
   const [showJoin, setShowJoin] = useState(false)
 
@@ -20,6 +20,17 @@ export default function ProjectListPage() {
     return (
       <div className="flex items-center justify-center py-20">
         <Spinner size="lg" />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-20">
+        <p className="text-red-500 mb-4">{error}</p>
+        <button className="btn-primary" onClick={fetchProjects}>
+          重试
+        </button>
       </div>
     )
   }
@@ -159,14 +170,19 @@ function JoinProjectModal({
 }) {
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(false)
+  const [joinError, setJoinError] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
+    setJoinError(null)
     try {
       await onJoin(code)
       setCode('')
+      setJoinError(null)
       onClose()
+    } catch (err: any) {
+      setJoinError(err.response?.data?.message || '加入失败')
     } finally {
       setLoading(false)
     }
@@ -183,6 +199,9 @@ function JoinProjectModal({
           onChange={(e) => setCode(e.target.value)}
           required
         />
+        {joinError && (
+          <p className="text-sm text-red-500">{joinError}</p>
+        )}
         <div className="flex gap-3 justify-end">
           <Button type="button" variant="ghost" onClick={onClose}>取消</Button>
           <Button type="submit" loading={loading}>加入</Button>

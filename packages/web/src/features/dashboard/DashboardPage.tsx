@@ -1,13 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useProjectsStore } from '@/features/projects/projects.store'
 import { useTasksStore } from '@/features/tasks/tasks.store'
+import Spinner from '@/components/ui/Spinner'
 import { daysUntil, formatDate } from '@/lib/utils'
 
 export default function DashboardPage() {
   const { projectId } = useParams<{ projectId: string }>()
-  const { currentProject, fetchProject } = useProjectsStore()
-  const { tasks, fetchTasks } = useTasksStore()
+  const { currentProject, fetchProject, isLoading: projectLoading, error: projectError } = useProjectsStore()
+  const { tasks, fetchTasks, isLoading: tasksLoading } = useTasksStore()
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     if (projectId) {
@@ -16,12 +18,58 @@ export default function DashboardPage() {
     }
   }, [projectId, fetchProject, fetchTasks])
 
+  const isLoading = projectLoading || tasksLoading
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Spinner size="lg" />
+      </div>
+    )
+  }
+
+  const error = projectError
+  if (error) {
+    return (
+      <div className="text-center py-20">
+        <p className="text-red-500 mb-4">{error}</p>
+        <button
+          className="btn-primary"
+          onClick={() => {
+            if (projectId) {
+              fetchProject(projectId)
+              fetchTasks(projectId)
+            }
+          }}
+        >
+          重试
+        </button>
+      </div>
+    )
+  }
+
+  if (!currentProject && !projectLoading) {
+    return (
+      <div className="text-center py-20">
+        <p className="text-text-secondary">项目不存在或无权访问</p>
+      </div>
+    )
+  }
+
   const totalTasks = tasks.length
   const doneTasks = tasks.filter((t) => t.status === 'DONE').length
   const inProgressTasks = tasks.filter((t) => t.status === 'IN_PROGRESS').length
   const days = currentProject?.deadline ? daysUntil(currentProject.deadline) : null
 
   const completionRate = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0
+
+  const handleCopy = () => {
+    if (!currentProject?.inviteCode) return
+    navigator.clipboard.writeText(currentProject.inviteCode).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
 
   return (
     <div>
@@ -44,6 +92,24 @@ export default function DashboardPage() {
           highlight={days !== null && days <= 3}
         />
       </div>
+
+      {/* Invite Code */}
+      {currentProject?.inviteCode && (
+        <div className="card mb-6 flex items-center justify-between">
+          <div>
+            <span className="text-sm text-text-secondary">邀请码</span>
+            <p className="text-lg font-mono font-semibold text-text-primary tracking-wider">
+              {currentProject.inviteCode}
+            </p>
+          </div>
+          <button
+            onClick={handleCopy}
+            className="btn-secondary text-sm"
+          >
+            {copied ? '✓ 已复制' : '复制'}
+          </button>
+        </div>
+      )}
 
       {/* Progress Bar */}
       <div className="card mb-6">

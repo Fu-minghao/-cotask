@@ -23,8 +23,8 @@ router.use(auth)
 
 router.post('/', validate(createProjectSchema), projectController.create)
 router.get('/', projectController.list)
-router.get('/:id', requireMember(), projectController.getById)
 router.post('/join', validate(joinSchema), projectController.join)
+router.get('/:id', requireMember(), projectController.getById)
 router.get('/:id/members', requireMember(), projectController.getMembers)
 router.delete(
   '/:id/members/:userId',

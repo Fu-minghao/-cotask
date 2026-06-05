@@ -20,6 +20,10 @@ export interface Task {
     name: string
     avatar: string | null
   } | null
+  dependsOnTask?: {
+    id: string
+    title: string
+  } | null
 }
 
 export interface CreateTaskInput {

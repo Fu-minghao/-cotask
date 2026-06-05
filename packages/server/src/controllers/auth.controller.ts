@@ -9,8 +9,7 @@ export const authController = {
       const result = await authService.register(req.body)
       res.cookie(
         REFRESH_TOKEN_COOKIE_NAME,
-        // Generate refresh token for new registrations too
-        '',
+        result.refreshToken,
         authService.getRefreshTokenCookieOptions(),
       )
       res.status(201).json(success(result))
@@ -24,7 +23,7 @@ export const authController = {
       const result = await authService.login(req.body)
       res.cookie(
         REFRESH_TOKEN_COOKIE_NAME,
-        '',
+        result.refreshToken,
         authService.getRefreshTokenCookieOptions(),
       )
       res.json(success(result))
@@ -41,6 +40,11 @@ export const authController = {
         return
       }
       const result = await authService.refresh(token)
+      res.cookie(
+        REFRESH_TOKEN_COOKIE_NAME,
+        result.newRefreshToken,
+        authService.getRefreshTokenCookieOptions(),
+      )
       res.json(success(result))
     } catch (err) {
       next(err)

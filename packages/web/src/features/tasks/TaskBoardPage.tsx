@@ -11,7 +11,7 @@ import Spinner from '@/components/ui/Spinner'
 
 export default function TaskBoardPage() {
   const { projectId } = useParams<{ projectId: string }>()
-  const { tasks, isLoading, fetchTasks, createTask } = useTasksStore()
+  const { tasks, isLoading, fetchTasks, createTask, joinProjectRoom, leaveProjectRoom } = useTasksStore()
   const { currentProject, fetchProject } = useProjectsStore()
   const [showCreate, setShowCreate] = useState(false)
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
@@ -20,8 +20,14 @@ export default function TaskBoardPage() {
     if (projectId) {
       fetchTasks(projectId)
       fetchProject(projectId)
+      joinProjectRoom(projectId)
     }
-  }, [projectId, fetchTasks, fetchProject])
+    return () => {
+      if (projectId) {
+        leaveProjectRoom(projectId)
+      }
+    }
+  }, [projectId, fetchTasks, fetchProject, joinProjectRoom, leaveProjectRoom])
 
   if (isLoading) {
     return (

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthStore } from './auth.store'
+import { isValidPassword } from '@cotask/shared'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 
@@ -17,6 +18,12 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+
+    if (!isValidPassword(password)) {
+      setError('密码至少 8 位，需包含大小写字母和数字')
+      return
+    }
+
     setLoading(true)
     try {
       await register({ name, email, password, school: school || undefined })
@@ -53,11 +60,11 @@ export default function RegisterPage() {
         id="password"
         label="密码"
         type="password"
-        placeholder="至少 6 位"
+        placeholder="至少 8 位，需包含大小写字母和数字"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         required
-        minLength={6}
+        minLength={8}
       />
       <Input
         id="school"

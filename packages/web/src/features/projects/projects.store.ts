@@ -6,6 +6,7 @@ interface ProjectsState {
   projects: Project[]
   currentProject: Project | null
   isLoading: boolean
+  error: string | null
   fetchProjects: () => Promise<void>
   fetchProject: (id: string) => Promise<void>
   createProject: (data: CreateProjectInput) => Promise<Project>
@@ -16,20 +17,26 @@ export const useProjectsStore = create<ProjectsState>((set) => ({
   projects: [],
   currentProject: null,
   isLoading: false,
+  error: null,
 
   fetchProjects: async () => {
-    set({ isLoading: true })
+    set({ isLoading: true, error: null })
     try {
       const res = await projectsApi.list()
       set({ projects: res.data.data ?? [], isLoading: false })
     } catch {
-      set({ isLoading: false })
+      set({ isLoading: false, error: '加载项目列表失败' })
     }
   },
 
   fetchProject: async (id) => {
-    const res = await projectsApi.getById(id)
-    set({ currentProject: res.data.data })
+    set({ isLoading: true, error: null })
+    try {
+      const res = await projectsApi.getById(id)
+      set({ currentProject: res.data.data, isLoading: false })
+    } catch {
+      set({ isLoading: false, error: '加载项目详情失败' })
+    }
   },
 
   createProject: async (data) => {

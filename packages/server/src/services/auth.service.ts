@@ -24,6 +24,7 @@ export const authService = {
     return {
       user: formatUser(user),
       accessToken: signAccessToken(tokenPayload),
+      refreshToken: signRefreshToken(tokenPayload),
     }
   },
 
@@ -42,14 +43,27 @@ export const authService = {
     return {
       user: formatUser(user),
       accessToken: signAccessToken(tokenPayload),
+      refreshToken: signRefreshToken(tokenPayload),
     }
   },
 
-  async refresh(refreshToken: string): Promise<{ accessToken: string }> {
+  async refresh(refreshToken: string): Promise<{ accessToken: string; newRefreshToken: string }> {
     try {
       const payload = verifyRefreshToken(refreshToken)
-      return { accessToken: signAccessToken({ userId: payload.userId, email: payload.email }) }
-    } catch {
+
+      // Verify user still exists in database
+      const user = await prisma.user.findUnique({ where: { id: payload.userId } })
+      if (!user) {
+        throw new AppError(401, '用户不存在')
+      }
+
+      const tokenPayload = { userId: payload.userId, email: payload.email }
+      return {
+        accessToken: signAccessToken(tokenPayload),
+        newRefreshToken: signRefreshToken(tokenPayload),
+      }
+    } catch (err) {
+      if (err instanceof AppError) throw err
       throw new AppError(401, 'Refresh token 无效')
     }
   },

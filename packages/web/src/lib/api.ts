@@ -57,6 +57,7 @@ api.interceptors.response.use(
       } catch (err) {
         processQueue(err, null)
         localStorage.removeItem('accessToken')
+        localStorage.removeItem('userId')
         window.location.href = '/login'
         return Promise.reject(err)
       } finally {
