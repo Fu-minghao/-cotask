@@ -107,15 +107,23 @@ pnpm workspace monorepo，三个包：
 
 ## Database Schema
 
-5 张表，通过 Prisma 管理：
+6 张表，通过 Prisma 管理：
 
 - **users** — 用户（email 唯一，skillTags 技能标签）
 - **projects** — 项目（inviteCode 邀请码，course 课程）
 - **project_members** — 项目成员（复合主键 projectId+userId，角色 OWNER/ADMIN/MEMBER）
 - **tasks** — 任务（状态 TODO/IN_PROGRESS/REVIEW/DONE，优先级 P0/P1/P2，支持任务依赖）
 - **contributions** — 贡献记录（type 类型 + value 分值 + metadata JSON）
+- **project_applications** — 项目申请（复合唯一键 projectId+userId，状态 PENDING/APPROVED/REJECTED）
 
 **任务依赖**：`tasks.dependsOn` 字段通过 Prisma 自关联关系 `@relation("TaskDependency")` 实现外键约束。删除有依赖的任务会返回 409 错误。
+
+**项目申请流程**：
+- 用户在项目广场点击「申请加入」→ 创建 PENDING 状态申请
+- 项目创建者/管理员在项目概览页看到「待审批申请」列表
+- 点击「同意」→ 用户成为项目成员，申请状态变为 APPROVED
+- 点击「拒绝」→ 申请状态变为 REJECTED
+- 被拒绝的用户可以重新申请
 
 ## Core Innovation (Software Copyright)
 
@@ -173,3 +181,11 @@ pnpm workspace monorepo，三个包：
 - 任务 CRUD 操作时自动广播事件到项目房间
 - 前端通过 `joinProjectRoom()`/`leaveProjectRoom()` 管理房间订阅
 - 多用户同时操作时，状态自动同步
+
+### 项目申请 API
+
+- `POST /api/projects/:id/apply` - 申请加入项目
+- `GET /api/projects/:id/applications` - 获取待审批申请列表（需 OWNER/ADMIN 权限）
+- `GET /api/projects/:id/my-application` - 获取当前用户的申请状态
+- `PATCH /api/projects/:id/applications/:appId/approve` - 同意申请
+- `PATCH /api/projects/:id/applications/:appId/reject` - 拒绝申请
