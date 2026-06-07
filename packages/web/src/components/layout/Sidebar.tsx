@@ -5,6 +5,7 @@ const navItems = [
   { label: '概览', path: '', icon: '📊' },
   { label: '任务看板', path: '/board', icon: '📋' },
   { label: '贡献度', path: '/contributions', icon: '🏆' },
+  { label: '小组讨论', path: '/discussion', icon: '💬' },
 ]
 
 export default function Sidebar() {

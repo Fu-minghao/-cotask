@@ -2,7 +2,7 @@ import { prisma } from '../config/database.js'
 import { hashPassword, comparePassword } from '../utils/password.js'
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt.js'
 import { AppError } from '../middleware/error.middleware.js'
-import type { RegisterInput, LoginInput, AuthResponse, User } from '@cotask/shared'
+import type { RegisterInput, LoginInput, AuthResponse, User, UpdateProfileInput } from '@cotask/shared'
 
 export const authService = {
   async register(data: RegisterInput): Promise<AuthResponse> {
@@ -76,6 +76,19 @@ export const authService = {
     return formatUser(user)
   },
 
+  async updateProfile(userId: string, data: UpdateProfileInput): Promise<User> {
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(data.name !== undefined && { name: data.name }),
+        ...(data.avatar !== undefined && { avatar: data.avatar }),
+        ...(data.gender !== undefined && { gender: data.gender }),
+        ...(data.phone !== undefined && { phone: data.phone }),
+      },
+    })
+    return formatUser(user)
+  },
+
   getRefreshTokenCookieOptions() {
     return {
       httpOnly: true,
@@ -92,6 +105,8 @@ function formatUser(user: {
   name: string
   email: string
   avatar: string | null
+  gender: string | null
+  phone: string | null
   school: string | null
   skillTags: string[]
   createdAt: Date
@@ -102,6 +117,8 @@ function formatUser(user: {
     name: user.name,
     email: user.email,
     avatar: user.avatar,
+    gender: user.gender,
+    phone: user.phone,
     school: user.school,
     skillTags: user.skillTags,
     createdAt: user.createdAt.toISOString(),

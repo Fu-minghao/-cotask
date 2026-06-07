@@ -39,6 +39,69 @@ export const projectController = {
     }
   },
 
+  async explore(req: Request, res: Response, next: NextFunction) {
+    try {
+      const projects = await projectService.getPublicProjects(req.userId)
+      res.json(success(projects))
+    } catch (err) {
+      next(err)
+    }
+  },
+
+  async joinById(req: Request, res: Response, next: NextFunction) {
+    try {
+      const project = await projectService.joinById(req.userId, req.params.id)
+      res.json(success(project))
+    } catch (err) {
+      next(err)
+    }
+  },
+
+  async apply(req: Request, res: Response, next: NextFunction) {
+    try {
+      const application = await projectService.applyToProject(req.userId, req.params.id)
+      res.status(201).json(success(application))
+    } catch (err) {
+      next(err)
+    }
+  },
+
+  async getApplications(req: Request, res: Response, next: NextFunction) {
+    try {
+      const applications = await projectService.getProjectApplications(req.params.id, req.userId)
+      res.json(success(applications))
+    } catch (err) {
+      next(err)
+    }
+  },
+
+  async approveApplication(req: Request, res: Response, next: NextFunction) {
+    try {
+      await projectService.approveApplication(req.params.appId, req.userId)
+      res.json(success(null, '已同意'))
+    } catch (err) {
+      next(err)
+    }
+  },
+
+  async rejectApplication(req: Request, res: Response, next: NextFunction) {
+    try {
+      await projectService.rejectApplication(req.params.appId, req.userId)
+      res.json(success(null, '已拒绝'))
+    } catch (err) {
+      next(err)
+    }
+  },
+
+  async getMyApplication(req: Request, res: Response, next: NextFunction) {
+    try {
+      const application = await projectService.getMyApplication(req.userId, req.params.id)
+      res.json(success(application))
+    } catch (err) {
+      next(err)
+    }
+  },
+
   async getMembers(req: Request, res: Response, next: NextFunction) {
     try {
       const members = await projectService.getMembers(req.params.id)

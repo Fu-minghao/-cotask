@@ -14,6 +14,8 @@ model User {
   email         String    @unique
   passwordHash  String    @map("password_hash")
   avatar        String?
+  gender        String?
+  phone         String?
   school        String?
   skillTags     String[]  @map("skill_tags")
   createdAt     DateTime  @default(now()) @map("created_at")
@@ -24,6 +26,8 @@ model User {
   memberships   ProjectMember[]
   assignedTasks Task[]            @relation("TaskAssignee")
   contributions Contribution[]
+  applications  ProjectApplication[]
+  discussions   DiscussionMessage[]
 
   @@map("users")
 }
@@ -45,6 +49,8 @@ model Project {
   members       ProjectMember[]
   tasks         Task[]
   contributions Contribution[]
+  applications  ProjectApplication[]
+  discussions   DiscussionMessage[]
 
   @@map("projects")
 }
@@ -129,4 +135,40 @@ model Contribution {
   @@index([type])
   @@unique([projectId, userId, type, targetId])
   @@map("contributions")
+}
+
+// ==================== 项目申请 ====================
+model ProjectApplication {
+  id        String             @id @default(cuid())
+  projectId String             @map("project_id")
+  userId    String             @map("user_id")
+  status    ApplicationStatus  @default(PENDING)
+  createdAt DateTime           @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@map("project_applications")
+}
+
+enum ApplicationStatus {
+  PENDING  @map("pending")
+  APPROVED @map("approved")
+  REJECTED @map("rejected")
+}
+
+// ==================== 讨论消息 ====================
+model DiscussionMessage {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  userId    String   @map("user_id")
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@map("discussion_messages")
 }

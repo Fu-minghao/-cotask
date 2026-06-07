@@ -59,4 +59,13 @@ export const authController = {
       next(err)
     }
   },
+
+  async updateProfile(req: Request, res: Response, next: NextFunction) {
+    try {
+      const user = await authService.updateProfile(req.userId, req.body)
+      res.json(success(user))
+    } catch (err) {
+      next(err)
+    }
+  },
 }

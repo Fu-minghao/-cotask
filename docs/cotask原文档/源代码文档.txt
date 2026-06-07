@@ -1,0 +1,3251 @@
+════════════════════════════════════════════════════════════════════════════════
+CoTask校园小组作业协作管理平台 源代码文档
+════════════════════════════════════════════════════════════════════════════════
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                        前 30 页（第1-30页）
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第1页
+────────────────────────────────────────────────────────────────────────────────
+// ========== packages/shared/src/constants/priority.ts ==========
+
+export const Priority = {
+P0: 'P0',
+P1: 'P1',
+P2: 'P2',
+} as const
+export type Priority = (typeof Priority)[keyof typeof Priority]
+export const PRIORITY_LABELS: Record<Priority, string> = {
+[Priority.P0]: '紧急',
+[Priority.P1]: '重要',
+[Priority.P2]: '一般',
+}
+export const PRIORITY_COLORS: Record<Priority, string> = {
+[Priority.P0]: '#DC2626',
+[Priority.P1]: '#EAB308',
+[Priority.P2]: '#A3A3A3',
+}
+
+// ========== packages/shared/src/constants/roles.ts ==========
+
+export const Role = {
+OWNER: 'OWNER',
+ADMIN: 'ADMIN',
+MEMBER: 'MEMBER',
+} as const
+export type Role = (typeof Role)[keyof typeof Role]
+export const ROLE_LABELS: Record<Role, string> = {
+[Role.OWNER]: '创建者',
+[Role.ADMIN]: '管理员',
+[Role.MEMBER]: '成员',
+}
+
+// ========== packages/shared/src/constants/task-status.ts ==========
+
+export const TaskStatus = {
+TODO: 'TODO',
+IN_PROGRESS: 'IN_PROGRESS',
+REVIEW: 'REVIEW',
+DONE: 'DONE',
+} as const
+export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus]
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+[TaskStatus.TODO]: '待办',
+[TaskStatus.IN_PROGRESS]: '进行中',
+[TaskStatus.REVIEW]: '待审核',
+[TaskStatus.DONE]: '已完成',
+}
+export const TASK_STATUS_ORDER: TaskStatus[] = [
+TaskStatus.TODO,
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第2页
+────────────────────────────────────────────────────────────────────────────────
+TaskStatus.IN_PROGRESS,
+TaskStatus.REVIEW,
+TaskStatus.DONE,
+]
+
+// ========== packages/shared/src/index.ts ==========
+
+export type { User, RegisterInput, LoginInput, AuthResponse, UpdateProfileInput } from './types/user'
+export type { Project, ProjectMember, CreateProjectInput, JoinProjectInput, ProjectApplication } from './types/project'
+export type { Task, CreateTaskInput, UpdateTaskInput, ReorderTaskInput } from './types/task'
+export type { Contribution, ContributionSummary } from './types/contribution'
+export type { DiscussionMessage } from './types/discussion'
+export type { ApiResponse, PaginatedResponse } from './types/api'
+export { TaskStatus, TASK_STATUS_LABELS, TASK_STATUS_ORDER } from './constants/task-status'
+export { Priority, PRIORITY_LABELS, PRIORITY_COLORS } from './constants/priority'
+export { Role, ROLE_LABELS } from './constants/roles'
+export { isValidEmail, isValidPassword, isValidInviteCode } from './utils/validation'
+
+// ========== packages/shared/src/types/api.ts ==========
+
+export interface ApiResponse<T = unknown> {
+code: number
+message: string
+data: T | null
+}
+export interface PaginatedResponse<T> {
+items: T[]
+total: number
+page: number
+pageSize: number
+}
+
+// ========== packages/shared/src/types/contribution.ts ==========
+
+export interface Contribution {
+id: string
+projectId: string
+userId: string
+type: string
+targetId: string | null
+value: number
+metadata: Record<string, unknown> | null
+createdAt: string
+}
+export interface ContributionSummary {
+userId: string
+userName: string
+userAvatar: string | null
+taskCompleted: number
+totalScore: number
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第3页
+────────────────────────────────────────────────────────────────────────────────
+}
+
+// ========== packages/shared/src/types/discussion.ts ==========
+
+export interface DiscussionMessage {
+id: string
+projectId: string
+userId: string
+content: string
+createdAt: string
+user: {
+id: string
+name: string
+avatar: string | null
+}
+}
+
+// ========== packages/shared/src/types/project.ts ==========
+
+import type { Role } from '../constants/roles'
+export interface Project {
+id: string
+name: string
+course: string | null
+description: string | null
+deadline: string | null
+inviteCode: string
+createdBy: string
+createdAt: string
+updatedAt: string
+memberCount?: number
+taskCount?: number
+completedTaskCount?: number
+}
+export interface ProjectMember {
+projectId: string
+userId: string
+role: Role
+joinedAt: string
+user?: {
+id: string
+name: string
+avatar: string | null
+}
+}
+export interface CreateProjectInput {
+name: string
+course?: string
+description?: string
+deadline?: string
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第4页
+────────────────────────────────────────────────────────────────────────────────
+}
+export interface JoinProjectInput {
+inviteCode: string
+}
+export interface ProjectApplication {
+id: string
+projectId: string
+userId: string
+status: 'PENDING' | 'APPROVED' | 'REJECTED'
+createdAt: string
+user?: {
+id: string
+name: string
+avatar: string | null
+}
+}
+
+// ========== packages/shared/src/types/task.ts ==========
+
+import type { TaskStatus } from '../constants/task-status'
+import type { Priority } from '../constants/priority'
+export interface Task {
+id: string
+projectId: string
+title: string
+description: string | null
+assigneeId: string | null
+status: TaskStatus
+priority: Priority
+difficulty: number
+dependsOn: string | null
+sortOrder: number
+dueDate: string | null
+createdAt: string
+updatedAt: string
+assignee?: {
+id: string
+name: string
+avatar: string | null
+} | null
+dependsOnTask?: {
+id: string
+title: string
+} | null
+}
+export interface CreateTaskInput {
+title: string
+description?: string
+assigneeId?: string
+status?: TaskStatus
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第5页
+────────────────────────────────────────────────────────────────────────────────
+priority?: Priority
+difficulty?: number
+dependsOn?: string
+dueDate?: string
+}
+export interface UpdateTaskInput {
+title?: string
+description?: string | null
+assigneeId?: string | null
+status?: TaskStatus
+priority?: Priority
+difficulty?: number
+dependsOn?: string | null
+dueDate?: string | null
+}
+export interface ReorderTaskInput {
+status: TaskStatus
+sortOrder: number
+}
+
+// ========== packages/shared/src/types/user.ts ==========
+
+export interface User {
+id: string
+name: string
+email: string
+avatar: string | null
+gender: string | null
+phone: string | null
+school: string | null
+skillTags: string[]
+createdAt: string
+updatedAt: string
+}
+export interface RegisterInput {
+name: string
+email: string
+password: string
+school?: string
+}
+export interface LoginInput {
+email: string
+password: string
+}
+export interface AuthResponse {
+user: User
+accessToken: string
+refreshToken: string
+}
+export interface UpdateProfileInput {
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第6页
+────────────────────────────────────────────────────────────────────────────────
+name?: string
+avatar?: string
+gender?: string
+phone?: string
+}
+
+// ========== packages/shared/src/utils/validation.ts ==========
+
+export function isValidEmail(email: string): boolean {
+return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+}
+export function isValidPassword(password: string): boolean {
+return (
+password.length >= 8 &&
+/[a-z]/.test(password) &&
+/[A-Z]/.test(password) &&
+/[0-9]/.test(password)
+)
+}
+export function isValidInviteCode(code: string): boolean {
+return /^[A-Za-z0-9]{6,8}$/.test(code)
+}
+
+// ========== packages/server/src/app.ts ==========
+
+import express from 'express'
+import cors from 'cors'
+import cookieParser from 'cookie-parser'
+import routes from './routes/index.js'
+import { errorHandler } from './middleware/error.middleware.js'
+const app = express()
+app.use(cors({
+origin: 'http://localhost:3000',
+credentials: true,
+}))
+app.use(express.json({ limit: '5mb' }))
+app.use(cookieParser())
+app.use('/api', routes)
+app.use(errorHandler)
+export default app
+
+// ========== packages/server/src/config/constants.ts ==========
+
+export const ACCESS_TOKEN_EXPIRES_IN = '15m'
+export const REFRESH_TOKEN_EXPIRES_IN = '7d'
+export const REFRESH_TOKEN_COOKIE_NAME = 'refreshToken'
+export const INVITE_CODE_LENGTH = 6
+
+// ========== packages/server/src/config/database.ts ==========
+
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第7页
+────────────────────────────────────────────────────────────────────────────────
+import { PrismaClient } from '@prisma/client'
+const globalForPrisma = globalThis as unknown as {
+prisma: PrismaClient | undefined
+}
+export const prisma =
+globalForPrisma.prisma ??
+new PrismaClient({
+log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+})
+if (process.env.NODE_ENV !== 'production') {
+globalForPrisma.prisma = prisma
+}
+
+// ========== packages/server/src/config/env.ts ==========
+
+import dotenv from 'dotenv'
+import path from 'path'
+import { fileURLToPath } from 'url'
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') })
+function getEnv(key: string, fallback?: string): string {
+const value = process.env[key] ?? fallback
+if (value === undefined) {
+throw new Error(`Missing environment variable: ${key}`)
+}
+return value
+}
+function validateJwtSecret(key: string, value: string): void {
+const isProd = (process.env.NODE_ENV ?? 'development') === 'production'
+if (isProd && value.length < 32) {
+throw new Error(`${key} must be at least 32 characters in production (got ${value.length})`)
+}
+if (/^(cotask|secret|password|test)/i.test(value)) {
+const msg = `${key} appears to be a placeholder value. Please generate a random secret.`
+if (isProd) throw new Error(msg)
+else console.warn(`⚠️  ${msg}`)
+}
+}
+const JWT_ACCESS_SECRET = getEnv('JWT_ACCESS_SECRET')
+const JWT_REFRESH_SECRET = getEnv('JWT_REFRESH_SECRET')
+validateJwtSecret('JWT_ACCESS_SECRET', JWT_ACCESS_SECRET)
+validateJwtSecret('JWT_REFRESH_SECRET', JWT_REFRESH_SECRET)
+export const env = {
+DATABASE_URL: getEnv('DATABASE_URL'),
+JWT_ACCESS_SECRET,
+JWT_REFRESH_SECRET,
+PORT: parseInt(getEnv('PORT', '8000'), 10),
+NODE_ENV: getEnv('NODE_ENV', 'development'),
+}
+
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第8页
+────────────────────────────────────────────────────────────────────────────────
+// ========== packages/server/src/controllers/auth.controller.ts ==========
+
+import type { Request, Response, NextFunction } from 'express'
+import { authService } from '../services/auth.service.js'
+import { success } from '../utils/response.js'
+import { REFRESH_TOKEN_COOKIE_NAME } from '../config/constants.js'
+export const authController = {
+async register(req: Request, res: Response, next: NextFunction) {
+try {
+const result = await authService.register(req.body)
+res.cookie(
+REFRESH_TOKEN_COOKIE_NAME,
+result.refreshToken,
+authService.getRefreshTokenCookieOptions(),
+)
+res.status(201).json(success(result))
+} catch (err) {
+next(err)
+}
+},
+async login(req: Request, res: Response, next: NextFunction) {
+try {
+const result = await authService.login(req.body)
+res.cookie(
+REFRESH_TOKEN_COOKIE_NAME,
+result.refreshToken,
+authService.getRefreshTokenCookieOptions(),
+)
+res.json(success(result))
+} catch (err) {
+next(err)
+}
+},
+async refresh(req: Request, res: Response, next: NextFunction) {
+try {
+const token = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME]
+if (!token) {
+res.status(401).json({ code: -1, message: '未提供 refresh token', data: null })
+return
+}
+const result = await authService.refresh(token)
+res.cookie(
+REFRESH_TOKEN_COOKIE_NAME,
+result.newRefreshToken,
+authService.getRefreshTokenCookieOptions(),
+)
+res.json(success(result))
+} catch (err) {
+next(err)
+}
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第9页
+────────────────────────────────────────────────────────────────────────────────
+},
+async me(req: Request, res: Response, next: NextFunction) {
+try {
+const user = await authService.getMe(req.userId)
+res.json(success(user))
+} catch (err) {
+next(err)
+}
+},
+async updateProfile(req: Request, res: Response, next: NextFunction) {
+try {
+const user = await authService.updateProfile(req.userId, req.body)
+res.json(success(user))
+} catch (err) {
+next(err)
+}
+},
+}
+
+// ========== packages/server/src/controllers/contribution.controller.ts ==========
+
+import type { Request, Response, NextFunction } from 'express'
+import { contributionService } from '../services/contribution.service.js'
+import { success } from '../utils/response.js'
+export const contributionController = {
+async getSummary(req: Request, res: Response, next: NextFunction) {
+try {
+const summary = await contributionService.getSummary(req.params.projectId, req.userId)
+res.json(success(summary))
+} catch (err) {
+next(err)
+}
+},
+}
+
+// ========== packages/server/src/controllers/discussion.controller.ts ==========
+
+import type { Request, Response, NextFunction } from 'express'
+import { discussionService } from '../services/discussion.service.js'
+import { success } from '../utils/response.js'
+export const discussionController = {
+async getMessages(req: Request, res: Response, next: NextFunction) {
+try {
+const { projectId } = req.params
+const limit = req.query.limit ? Number(req.query.limit) : 50
+const before = req.query.before as string | undefined
+const messages = await discussionService.getMessages(projectId, limit, before)
+res.json(success(messages))
+} catch (err) {
+next(err)
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第10页
+────────────────────────────────────────────────────────────────────────────────
+}
+},
+}
+
+// ========== packages/server/src/controllers/project.controller.ts ==========
+
+import type { Request, Response, NextFunction } from 'express'
+import { projectService } from '../services/project.service.js'
+import { success } from '../utils/response.js'
+export const projectController = {
+async create(req: Request, res: Response, next: NextFunction) {
+try {
+const project = await projectService.create(req.userId, req.body)
+res.status(201).json(success(project))
+} catch (err) {
+next(err)
+}
+},
+async list(req: Request, res: Response, next: NextFunction) {
+try {
+const projects = await projectService.list(req.userId)
+res.json(success(projects))
+} catch (err) {
+next(err)
+}
+},
+async getById(req: Request, res: Response, next: NextFunction) {
+try {
+const project = await projectService.getById(req.params.id, req.userId)
+res.json(success(project))
+} catch (err) {
+next(err)
+}
+},
+async join(req: Request, res: Response, next: NextFunction) {
+try {
+const project = await projectService.join(req.userId, req.body.inviteCode)
+res.json(success(project))
+} catch (err) {
+next(err)
+}
+},
+async explore(req: Request, res: Response, next: NextFunction) {
+try {
+const projects = await projectService.getPublicProjects(req.userId)
+res.json(success(projects))
+} catch (err) {
+next(err)
+}
+},
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第11页
+────────────────────────────────────────────────────────────────────────────────
+async joinById(req: Request, res: Response, next: NextFunction) {
+try {
+const project = await projectService.joinById(req.userId, req.params.id)
+res.json(success(project))
+} catch (err) {
+next(err)
+}
+},
+async apply(req: Request, res: Response, next: NextFunction) {
+try {
+const application = await projectService.applyToProject(req.userId, req.params.id)
+res.status(201).json(success(application))
+} catch (err) {
+next(err)
+}
+},
+async getApplications(req: Request, res: Response, next: NextFunction) {
+try {
+const applications = await projectService.getProjectApplications(req.params.id, req.userId)
+res.json(success(applications))
+} catch (err) {
+next(err)
+}
+},
+async approveApplication(req: Request, res: Response, next: NextFunction) {
+try {
+await projectService.approveApplication(req.params.appId, req.userId)
+res.json(success(null, '已同意'))
+} catch (err) {
+next(err)
+}
+},
+async rejectApplication(req: Request, res: Response, next: NextFunction) {
+try {
+await projectService.rejectApplication(req.params.appId, req.userId)
+res.json(success(null, '已拒绝'))
+} catch (err) {
+next(err)
+}
+},
+async getMyApplication(req: Request, res: Response, next: NextFunction) {
+try {
+const application = await projectService.getMyApplication(req.userId, req.params.id)
+res.json(success(application))
+} catch (err) {
+next(err)
+}
+},
+async getMembers(req: Request, res: Response, next: NextFunction) {
+try {
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第12页
+────────────────────────────────────────────────────────────────────────────────
+const members = await projectService.getMembers(req.params.id)
+res.json(success(members))
+} catch (err) {
+next(err)
+}
+},
+async removeMember(req: Request, res: Response, next: NextFunction) {
+try {
+await projectService.removeMember(req.params.id, req.params.userId, req.userId)
+res.json(success(null, '已移除'))
+} catch (err) {
+next(err)
+}
+},
+}
+
+// ========== packages/server/src/controllers/task.controller.ts ==========
+
+import type { Request, Response, NextFunction } from 'express'
+import { taskService } from '../services/task.service.js'
+import { success } from '../utils/response.js'
+export const taskController = {
+async list(req: Request, res: Response, next: NextFunction) {
+try {
+const tasks = await taskService.list(req.params.projectId)
+res.json(success(tasks))
+} catch (err) {
+next(err)
+}
+},
+async create(req: Request, res: Response, next: NextFunction) {
+try {
+const task = await taskService.create(req.params.projectId, req.userId, req.body)
+res.status(201).json(success(task))
+} catch (err) {
+next(err)
+}
+},
+async update(req: Request, res: Response, next: NextFunction) {
+try {
+const task = await taskService.update(req.params.projectId, req.params.taskId, req.body)
+res.json(success(task))
+} catch (err) {
+next(err)
+}
+},
+async delete(req: Request, res: Response, next: NextFunction) {
+try {
+await taskService.delete(req.params.projectId, req.params.taskId)
+res.json(success(null, '已删除'))
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第13页
+────────────────────────────────────────────────────────────────────────────────
+} catch (err) {
+next(err)
+}
+},
+async reorder(req: Request, res: Response, next: NextFunction) {
+try {
+const task = await taskService.reorder(req.params.projectId, req.params.taskId, req.body)
+res.json(success(task))
+} catch (err) {
+next(err)
+}
+},
+}
+
+// ========== packages/server/src/index.ts ==========
+
+import { createServer } from 'http'
+import { Server } from 'socket.io'
+import jwt from 'jsonwebtoken'
+import app from './app.js'
+import { env } from './config/env.js'
+import { setupPresence } from './socket/handlers/presence.js'
+import { setupDiscussion } from './socket/handlers/discussion.js'
+import { setIo } from './socket/service.js'
+const httpServer = createServer(app)
+const io = new Server(httpServer, {
+cors: {
+origin: 'http://localhost:3000',
+credentials: true,
+},
+})
+io.use((socket, next) => {
+const token = socket.handshake.auth.token as string | undefined
+if (!token) {
+return next(new Error('认证失败'))
+}
+try {
+const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET) as { userId: string }
+socket.data.userId = decoded.userId
+next()
+} catch {
+next(new Error('认证失败'))
+}
+})
+setIo(io)
+setupPresence(io)
+setupDiscussion(io)
+httpServer.listen(env.PORT, () => {
+console.log(`🚀 Server running on http://localhost:${env.PORT}`)
+console.log(`📡 API: http://localhost:${env.PORT}/api`)
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第14页
+────────────────────────────────────────────────────────────────────────────────
+console.log(`🔌 Socket.IO ready`)
+})
+
+// ========== packages/server/src/middleware/auth.middleware.ts ==========
+
+import type { Request, Response, NextFunction } from 'express'
+import { verifyAccessToken } from '../utils/jwt.js'
+export function auth(req: Request, res: Response, next: NextFunction) {
+const header = req.headers.authorization
+if (!header?.startsWith('Bearer ')) {
+res.status(401).json({ code: -1, message: '未登录', data: null })
+return
+}
+try {
+const payload = verifyAccessToken(header.slice(7))
+req.userId = payload.userId
+next()
+} catch {
+res.status(401).json({ code: -1, message: 'Token 已过期', data: null })
+}
+}
+
+// ========== packages/server/src/middleware/error.middleware.ts ==========
+
+import type { Request, Response, NextFunction } from 'express'
+import { Prisma } from '@prisma/client'
+import { error } from '../utils/response.js'
+export class AppError extends Error {
+constructor(
+public statusCode: number,
+message: string,
+) {
+super(message)
+this.name = 'AppError'
+}
+}
+export function errorHandler(err: Error, _req: Request, res: Response, _next: NextFunction) {
+if (err instanceof AppError) {
+res.status(err.statusCode).json(error(err.message))
+return
+}
+if (err instanceof Prisma.PrismaClientKnownRequestError) {
+switch (err.code) {
+case 'P2002':
+res.status(409).json(error('数据已存在'))
+return
+case 'P2025':
+res.status(404).json(error('记录不存在'))
+return
+case 'P2003':
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第15页
+────────────────────────────────────────────────────────────────────────────────
+res.status(400).json(error('关联数据不存在'))
+return
+default:
+res.status(500).json(error('数据库异常'))
+return
+}
+}
+if (err instanceof Prisma.PrismaClientUnknownRequestError ||
+err instanceof Prisma.PrismaClientRustPanicError ||
+err instanceof Prisma.PrismaClientInitializationError ||
+err instanceof Prisma.PrismaClientValidationError) {
+console.error('Prisma error:', err)
+res.status(500).json(error('数据库异常'))
+return
+}
+console.error('Unexpected error:', err)
+res.status(500).json(error('服务器内部错误'))
+}
+
+// ========== packages/server/src/middleware/rbac.middleware.ts ==========
+
+import type { Request, Response, NextFunction } from 'express'
+import { prisma } from '../config/database.js'
+import { Role } from '@cotask/shared'
+export function requireRole(...roles: Role[]) {
+return async (req: Request, res: Response, next: NextFunction) => {
+try {
+const projectId = req.params.projectId ?? req.params.id
+if (!projectId) {
+res.status(400).json({ code: -1, message: '缺少项目 ID', data: null })
+return
+}
+const member = await prisma.projectMember.findUnique({
+where: {
+projectId_userId: { projectId, userId: req.userId },
+},
+})
+if (!member) {
+res.status(403).json({ code: -1, message: '不是项目成员', data: null })
+return
+}
+if (!roles.includes(member.role as Role)) {
+res.status(403).json({ code: -1, message: '权限不足', data: null })
+return
+}
+next()
+} catch (err) {
+next(err)
+}
+}
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第16页
+────────────────────────────────────────────────────────────────────────────────
+}
+export function requireMember() {
+return async (req: Request, res: Response, next: NextFunction) => {
+try {
+const projectId = req.params.projectId ?? req.params.id
+if (!projectId) {
+res.status(400).json({ code: -1, message: '缺少项目 ID', data: null })
+return
+}
+const member = await prisma.projectMember.findUnique({
+where: {
+projectId_userId: { projectId, userId: req.userId },
+},
+})
+if (!member) {
+res.status(403).json({ code: -1, message: '不是项目成员', data: null })
+return
+}
+next()
+} catch (err) {
+next(err)
+}
+}
+}
+
+// ========== packages/server/src/middleware/validate.middleware.ts ==========
+
+import type { Request, Response, NextFunction } from 'express'
+import type { ZodSchema } from 'zod'
+export function validate(schema: ZodSchema) {
+return (req: Request, res: Response, next: NextFunction) => {
+const result = schema.safeParse(req.body)
+if (!result.success) {
+const message = result.error.errors.map((e) => e.message).join('; ')
+res.status(400).json({ code: -1, message, data: null })
+return
+}
+req.body = result.data
+next()
+}
+}
+
+// ========== packages/server/src/routes/auth.routes.ts ==========
+
+import { Router } from 'express'
+import { z } from 'zod'
+import { authController } from '../controllers/auth.controller.js'
+import { auth } from '../middleware/auth.middleware.js'
+import { validate } from '../middleware/validate.middleware.js'
+const router = Router()
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第17页
+────────────────────────────────────────────────────────────────────────────────
+const registerSchema = z.object({
+name: z.string().min(1, '姓名不能为空').max(50),
+email: z.string().email('邮箱格式不正确'),
+password: z
+.string()
+.min(8, '密码至少 8 位')
+.max(100)
+.regex(/[a-z]/, '密码必须包含小写字母')
+.regex(/[A-Z]/, '密码必须包含大写字母')
+.regex(/[0-9]/, '密码必须包含数字'),
+school: z.string().max(100).optional(),
+})
+const loginSchema = z.object({
+email: z.string().email('邮箱格式不正确'),
+password: z.string().min(1, '密码不能为空'),
+})
+const updateProfileSchema = z.object({
+name: z.string().min(1).max(50).optional(),
+avatar: z.string().optional(),
+gender: z.string().max(10).optional(),
+phone: z.string().max(20).optional(),
+})
+router.post('/register', validate(registerSchema), authController.register)
+router.post('/login', validate(loginSchema), authController.login)
+router.post('/refresh', authController.refresh)
+router.get('/me', auth, authController.me)
+router.patch('/profile', auth, validate(updateProfileSchema), authController.updateProfile)
+export default router
+
+// ========== packages/server/src/routes/contribution.routes.ts ==========
+
+import { Router } from 'express'
+import { contributionController } from '../controllers/contribution.controller.js'
+import { auth } from '../middleware/auth.middleware.js'
+import { requireMember } from '../middleware/rbac.middleware.js'
+const router = Router()
+router.use(auth)
+router.use('/:projectId/*', requireMember())
+router.get('/:projectId/contributions', contributionController.getSummary)
+export default router
+
+// ========== packages/server/src/routes/discussion.routes.ts ==========
+
+import { Router } from 'express'
+import { discussionController } from '../controllers/discussion.controller.js'
+import { auth } from '../middleware/auth.middleware.js'
+import { requireMember } from '../middleware/rbac.middleware.js'
+const router = Router()
+router.use(auth)
+router.use('/:projectId/discussion', requireMember())
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第18页
+────────────────────────────────────────────────────────────────────────────────
+router.get('/:projectId/discussion/messages', discussionController.getMessages)
+export default router
+
+// ========== packages/server/src/routes/index.ts ==========
+
+import { Router } from 'express'
+import authRoutes from './auth.routes.js'
+import projectRoutes from './project.routes.js'
+import taskRoutes from './task.routes.js'
+import contributionRoutes from './contribution.routes.js'
+import discussionRoutes from './discussion.routes.js'
+const router = Router()
+router.get('/health', (_req, res) => {
+res.json({ status: 'ok', timestamp: new Date().toISOString() })
+})
+router.use('/auth', authRoutes)
+router.use('/projects', projectRoutes)
+router.use('/projects', taskRoutes)
+router.use('/projects', contributionRoutes)
+router.use('/projects', discussionRoutes)
+export default router
+
+// ========== packages/server/src/routes/project.routes.ts ==========
+
+import { Router } from 'express'
+import { z } from 'zod'
+import { projectController } from '../controllers/project.controller.js'
+import { auth } from '../middleware/auth.middleware.js'
+import { validate } from '../middleware/validate.middleware.js'
+import { requireRole, requireMember } from '../middleware/rbac.middleware.js'
+import { Role } from '@cotask/shared'
+const router = Router()
+const createProjectSchema = z.object({
+name: z.string().min(1, '项目名称不能为空').max(100),
+course: z.string().max(100).optional(),
+description: z.string().max(500).optional(),
+deadline: z.string().datetime().optional(),
+})
+const joinSchema = z.object({
+inviteCode: z.string().min(1, '邀请码不能为空'),
+})
+router.use(auth)
+router.get('/explore', projectController.explore)
+router.post('/', validate(createProjectSchema), projectController.create)
+router.get('/', projectController.list)
+router.post('/join', validate(joinSchema), projectController.join)
+router.post('/:id/join', projectController.joinById)
+router.post('/:id/apply', projectController.apply)
+router.get('/:id/applications', requireMember(), projectController.getApplications)
+router.get('/:id/my-application', projectController.getMyApplication)
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第19页
+────────────────────────────────────────────────────────────────────────────────
+router.patch('/:id/applications/:appId/approve', requireMember(), projectController.approveApplication)
+router.patch('/:id/applications/:appId/reject', requireMember(), projectController.rejectApplication)
+router.get('/:id', requireMember(), projectController.getById)
+router.get('/:id/members', requireMember(), projectController.getMembers)
+router.delete(
+'/:id/members/:userId',
+requireRole(Role.OWNER, Role.ADMIN),
+projectController.removeMember,
+)
+export default router
+
+// ========== packages/server/src/routes/task.routes.ts ==========
+
+import { Router } from 'express'
+import { z } from 'zod'
+import { taskController } from '../controllers/task.controller.js'
+import { auth } from '../middleware/auth.middleware.js'
+import { validate } from '../middleware/validate.middleware.js'
+import { requireMember } from '../middleware/rbac.middleware.js'
+const router = Router()
+const createTaskSchema = z.object({
+title: z.string().min(1, '任务标题不能为空').max(200),
+description: z.string().max(2000).optional(),
+assigneeId: z.string().optional(),
+status: z.enum(['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE']).optional(),
+priority: z.enum(['P0', 'P1', 'P2']).optional(),
+difficulty: z.number().int().min(1).max(5).optional(),
+dependsOn: z.string().optional(),
+dueDate: z.string().datetime().optional(),
+})
+const updateTaskSchema = z.object({
+title: z.string().min(1).max(200).optional(),
+description: z.string().max(2000).nullable().optional(),
+assigneeId: z.string().nullable().optional(),
+status: z.enum(['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE']).optional(),
+priority: z.enum(['P0', 'P1', 'P2']).optional(),
+difficulty: z.number().int().min(1).max(5).optional(),
+dependsOn: z.string().nullable().optional(),
+dueDate: z.string().datetime().nullable().optional(),
+})
+const reorderSchema = z.object({
+status: z.enum(['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE']),
+sortOrder: z.number().int().min(0),
+})
+router.use(auth)
+router.use('/:projectId/*', requireMember())
+router.get('/:projectId/tasks', taskController.list)
+router.post('/:projectId/tasks', validate(createTaskSchema), taskController.create)
+router.patch('/:projectId/tasks/:taskId', validate(updateTaskSchema), taskController.update)
+router.delete('/:projectId/tasks/:taskId', taskController.delete)
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第20页
+────────────────────────────────────────────────────────────────────────────────
+router.patch('/:projectId/tasks/:taskId/reorder', validate(reorderSchema), taskController.reorder)
+export default router
+
+// ========== packages/server/src/services/auth.service.ts ==========
+
+import { prisma } from '../config/database.js'
+import { hashPassword, comparePassword } from '../utils/password.js'
+import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt.js'
+import { AppError } from '../middleware/error.middleware.js'
+import type { RegisterInput, LoginInput, AuthResponse, User, UpdateProfileInput } from '@cotask/shared'
+export const authService = {
+async register(data: RegisterInput): Promise<AuthResponse> {
+const existing = await prisma.user.findUnique({ where: { email: data.email } })
+if (existing) {
+throw new AppError(409, '该邮箱已注册')
+}
+const user = await prisma.user.create({
+data: {
+name: data.name,
+email: data.email,
+passwordHash: await hashPassword(data.password),
+school: data.school ?? null,
+},
+})
+const tokenPayload = { userId: user.id, email: user.email }
+return {
+user: formatUser(user),
+accessToken: signAccessToken(tokenPayload),
+refreshToken: signRefreshToken(tokenPayload),
+}
+},
+async login(data: LoginInput): Promise<AuthResponse> {
+const user = await prisma.user.findUnique({ where: { email: data.email } })
+if (!user) {
+throw new AppError(401, '邮箱或密码错误')
+}
+const valid = await comparePassword(data.password, user.passwordHash)
+if (!valid) {
+throw new AppError(401, '邮箱或密码错误')
+}
+const tokenPayload = { userId: user.id, email: user.email }
+return {
+user: formatUser(user),
+accessToken: signAccessToken(tokenPayload),
+refreshToken: signRefreshToken(tokenPayload),
+}
+},
+async refresh(refreshToken: string): Promise<{ accessToken: string; newRefreshToken: string }> {
+try {
+const payload = verifyRefreshToken(refreshToken)
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第21页
+────────────────────────────────────────────────────────────────────────────────
+const user = await prisma.user.findUnique({ where: { id: payload.userId } })
+if (!user) {
+throw new AppError(401, '用户不存在')
+}
+const tokenPayload = { userId: payload.userId, email: payload.email }
+return {
+accessToken: signAccessToken(tokenPayload),
+newRefreshToken: signRefreshToken(tokenPayload),
+}
+} catch (err) {
+if (err instanceof AppError) throw err
+throw new AppError(401, 'Refresh token 无效')
+}
+},
+async getMe(userId: string): Promise<User> {
+const user = await prisma.user.findUnique({ where: { id: userId } })
+if (!user) {
+throw new AppError(404, '用户不存在')
+}
+return formatUser(user)
+},
+async updateProfile(userId: string, data: UpdateProfileInput): Promise<User> {
+const user = await prisma.user.update({
+where: { id: userId },
+data: {
+...(data.name !== undefined && { name: data.name }),
+...(data.avatar !== undefined && { avatar: data.avatar }),
+...(data.gender !== undefined && { gender: data.gender }),
+...(data.phone !== undefined && { phone: data.phone }),
+},
+})
+return formatUser(user)
+},
+getRefreshTokenCookieOptions() {
+return {
+httpOnly: true,
+secure: process.env.NODE_ENV === 'production',
+sameSite: 'strict' as const,
+maxAge: 7 * 24 * 60 * 60 * 1000,
+path: '/api/auth',
+}
+},
+}
+function formatUser(user: {
+id: string
+name: string
+email: string
+avatar: string | null
+gender: string | null
+phone: string | null
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第22页
+────────────────────────────────────────────────────────────────────────────────
+school: string | null
+skillTags: string[]
+createdAt: Date
+updatedAt: Date
+}): User {
+return {
+id: user.id,
+name: user.name,
+email: user.email,
+avatar: user.avatar,
+gender: user.gender,
+phone: user.phone,
+school: user.school,
+skillTags: user.skillTags,
+createdAt: user.createdAt.toISOString(),
+updatedAt: user.updatedAt.toISOString(),
+}
+}
+
+// ========== packages/server/src/services/contribution.service.ts ==========
+
+import { prisma } from '../config/database.js'
+import { AppError } from '../middleware/error.middleware.js'
+import type { ContributionSummary } from '@cotask/shared'
+export const contributionService = {
+async getSummary(projectId: string, userId: string): Promise<ContributionSummary[]> {
+const member = await prisma.projectMember.findUnique({
+where: { projectId_userId: { projectId, userId } },
+})
+if (!member) throw new AppError(403, '不是项目成员')
+const members = await prisma.projectMember.findMany({
+where: { projectId },
+include: { user: { select: { id: true, name: true, avatar: true } } },
+})
+const taskCounts = await prisma.contribution.groupBy({
+by: ['userId'],
+where: { projectId, type: 'task_complete' },
+_sum: { value: true },
+_count: { id: true },
+})
+const taskCountMap = new Map(
+taskCounts.map((tc) => [tc.userId, { count: tc._count.id, score: tc._sum.value ?? 0 }]),
+)
+return members.map((m) => {
+const stats = taskCountMap.get(m.userId)
+return {
+userId: m.userId,
+userName: m.user.name,
+userAvatar: m.user.avatar,
+taskCompleted: stats?.count ?? 0,
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第23页
+────────────────────────────────────────────────────────────────────────────────
+totalScore: stats?.score ?? 0,
+}
+})
+},
+}
+
+// ========== packages/server/src/services/discussion.service.ts ==========
+
+import { prisma } from '../config/database.js'
+import type { DiscussionMessage } from '@cotask/shared'
+export const discussionService = {
+async getMessages(projectId: string, limit = 50, before?: string): Promise<DiscussionMessage[]> {
+const messages = await prisma.discussionMessage.findMany({
+where: {
+projectId,
+...(before ? { createdAt: { lt: new Date(before) } } : {}),
+},
+include: {
+user: { select: { id: true, name: true, avatar: true } },
+},
+orderBy: { createdAt: 'desc' },
+take: limit,
+})
+return messages.reverse().map(formatMessage)
+},
+async createMessage(projectId: string, userId: string, content: string): Promise<DiscussionMessage> {
+const message = await prisma.discussionMessage.create({
+data: { projectId, userId, content },
+include: {
+user: { select: { id: true, name: true, avatar: true } },
+},
+})
+return formatMessage(message)
+},
+}
+function formatMessage(msg: {
+id: string
+projectId: string
+userId: string
+content: string
+createdAt: Date
+user: { id: string; name: string; avatar: string | null }
+}): DiscussionMessage {
+return {
+id: msg.id,
+projectId: msg.projectId,
+userId: msg.userId,
+content: msg.content,
+createdAt: msg.createdAt.toISOString(),
+user: msg.user,
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第24页
+────────────────────────────────────────────────────────────────────────────────
+}
+}
+
+// ========== packages/server/src/services/project.service.ts ==========
+
+import { prisma } from '../config/database.js'
+import { AppError } from '../middleware/error.middleware.js'
+import { generateInviteCode } from '../utils/invite.js'
+import { Role } from '@cotask/shared'
+import type { CreateProjectInput, Project, ProjectMember, ProjectApplication } from '@cotask/shared'
+export const projectService = {
+async create(userId: string, data: CreateProjectInput): Promise<Project> {
+const project = await prisma.project.create({
+data: {
+name: data.name,
+course: data.course ?? null,
+description: data.description ?? null,
+deadline: data.deadline ? new Date(data.deadline) : null,
+inviteCode: generateInviteCode(),
+createdBy: userId,
+members: {
+create: {
+userId,
+role: Role.OWNER,
+},
+},
+},
+include: {
+_count: { select: { members: true, tasks: true } },
+tasks: { where: { status: 'DONE' }, select: { id: true } },
+},
+})
+return formatProject(project)
+},
+async list(userId: string): Promise<Project[]> {
+const memberships = await prisma.projectMember.findMany({
+where: { userId },
+include: {
+project: {
+include: {
+_count: { select: { members: true, tasks: true } },
+tasks: { where: { status: 'DONE' }, select: { id: true } },
+},
+},
+},
+orderBy: { joinedAt: 'desc' },
+})
+return memberships.map((m) => formatProject(m.project))
+},
+async getById(projectId: string, userId: string): Promise<Project> {
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第25页
+────────────────────────────────────────────────────────────────────────────────
+const member = await prisma.projectMember.findUnique({
+where: { projectId_userId: { projectId, userId } },
+})
+if (!member) throw new AppError(403, '不是项目成员')
+const project = await prisma.project.findUnique({
+where: { id: projectId },
+include: {
+_count: { select: { members: true, tasks: true } },
+tasks: { where: { status: 'DONE' }, select: { id: true } },
+},
+})
+if (!project) throw new AppError(404, '项目不存在')
+return formatProject(project)
+},
+async join(userId: string, inviteCode: string): Promise<Project> {
+const project = await prisma.project.findUnique({
+where: { inviteCode },
+})
+if (!project) throw new AppError(404, '邀请码无效')
+const existing = await prisma.projectMember.findUnique({
+where: { projectId_userId: { projectId: project.id, userId } },
+})
+if (existing) throw new AppError(409, '已加入该项目')
+await prisma.projectMember.create({
+data: {
+projectId: project.id,
+userId,
+role: Role.MEMBER,
+},
+})
+const full = await prisma.project.findUnique({
+where: { id: project.id },
+include: {
+_count: { select: { members: true, tasks: true } },
+tasks: { where: { status: 'DONE' }, select: { id: true } },
+},
+})
+if (!full) throw new AppError(404, '项目不存在')
+return formatProject(full)
+},
+async getMembers(projectId: string): Promise<ProjectMember[]> {
+const members = await prisma.projectMember.findMany({
+where: { projectId },
+include: { user: { select: { id: true, name: true, avatar: true } } },
+orderBy: { joinedAt: 'asc' },
+})
+return members.map((m) => ({
+projectId: m.projectId,
+userId: m.userId,
+role: m.role as Role,
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第26页
+────────────────────────────────────────────────────────────────────────────────
+joinedAt: m.joinedAt.toISOString(),
+user: m.user,
+}))
+},
+async getPublicProjects(userId: string): Promise<Project[]> {
+const projects = await prisma.project.findMany({
+where: {
+members: {
+none: { userId },
+},
+},
+include: {
+_count: { select: { members: true, tasks: true } },
+tasks: { where: { status: 'DONE' }, select: { id: true } },
+},
+orderBy: { createdAt: 'desc' },
+})
+return projects.map(formatProject)
+},
+async joinById(userId: string, projectId: string): Promise<Project> {
+const project = await prisma.project.findUnique({
+where: { id: projectId },
+})
+if (!project) throw new AppError(404, '项目不存在')
+const existing = await prisma.projectMember.findUnique({
+where: { projectId_userId: { projectId, userId } },
+})
+if (existing) throw new AppError(409, '已加入该项目')
+await prisma.projectMember.create({
+data: {
+projectId,
+userId,
+role: Role.MEMBER,
+},
+})
+const full = await prisma.project.findUnique({
+where: { id: projectId },
+include: {
+_count: { select: { members: true, tasks: true } },
+tasks: { where: { status: 'DONE' }, select: { id: true } },
+},
+})
+if (!full) throw new AppError(404, '项目不存在')
+return formatProject(full)
+},
+async applyToProject(userId: string, projectId: string): Promise<ProjectApplication> {
+const project = await prisma.project.findUnique({
+where: { id: projectId },
+})
+if (!project) throw new AppError(404, '项目不存在')
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第27页
+────────────────────────────────────────────────────────────────────────────────
+const existingMember = await prisma.projectMember.findUnique({
+where: { projectId_userId: { projectId, userId } },
+})
+if (existingMember) throw new AppError(409, '已加入该项目')
+const existingApp = await prisma.projectApplication.findUnique({
+where: { projectId_userId: { projectId, userId } },
+})
+if (existingApp) {
+if (existingApp.status === 'PENDING') throw new AppError(409, '已提交申请，请等待审批')
+if (existingApp.status === 'APPROVED') throw new AppError(409, '申请已通过')
+const updated = await prisma.projectApplication.update({
+where: { id: existingApp.id },
+data: { status: 'PENDING' },
+})
+return {
+id: updated.id,
+projectId: updated.projectId,
+userId: updated.userId,
+status: updated.status,
+createdAt: updated.createdAt.toISOString(),
+}
+}
+const application = await prisma.projectApplication.create({
+data: { projectId, userId },
+})
+return {
+id: application.id,
+projectId: application.projectId,
+userId: application.userId,
+status: application.status,
+createdAt: application.createdAt.toISOString(),
+}
+},
+async getProjectApplications(projectId: string, userId: string): Promise<ProjectApplication[]> {
+const member = await prisma.projectMember.findUnique({
+where: { projectId_userId: { projectId, userId } },
+})
+if (!member) throw new AppError(403, '不是项目成员')
+if (member.role !== Role.OWNER && member.role !== Role.ADMIN) {
+throw new AppError(403, '没有权限查看申请')
+}
+const applications = await prisma.projectApplication.findMany({
+where: { projectId, status: 'PENDING' },
+include: { user: { select: { id: true, name: true, avatar: true } } },
+orderBy: { createdAt: 'desc' },
+})
+return applications.map((a) => ({
+id: a.id,
+projectId: a.projectId,
+userId: a.userId,
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第28页
+────────────────────────────────────────────────────────────────────────────────
+status: a.status,
+createdAt: a.createdAt.toISOString(),
+user: a.user,
+}))
+},
+async approveApplication(applicationId: string, operatorId: string): Promise<void> {
+const application = await prisma.projectApplication.findUnique({
+where: { id: applicationId },
+})
+if (!application) throw new AppError(404, '申请不存在')
+if (application.status !== 'PENDING') throw new AppError(409, '该申请已处理')
+const operator = await prisma.projectMember.findUnique({
+where: { projectId_userId: { projectId: application.projectId, userId: operatorId } },
+})
+if (!operator) throw new AppError(403, '不是项目成员')
+if (operator.role !== Role.OWNER && operator.role !== Role.ADMIN) {
+throw new AppError(403, '没有权限审批')
+}
+const existingMember = await prisma.projectMember.findUnique({
+where: { projectId_userId: { projectId: application.projectId, userId: application.userId } },
+})
+if (existingMember) {
+await prisma.projectApplication.update({
+where: { id: applicationId },
+data: { status: 'APPROVED' },
+})
+return
+}
+await prisma.$transaction([
+prisma.projectMember.create({
+data: {
+projectId: application.projectId,
+userId: application.userId,
+role: Role.MEMBER,
+},
+}),
+prisma.projectApplication.update({
+where: { id: applicationId },
+data: { status: 'APPROVED' },
+}),
+])
+},
+async rejectApplication(applicationId: string, operatorId: string): Promise<void> {
+const application = await prisma.projectApplication.findUnique({
+where: { id: applicationId },
+})
+if (!application) throw new AppError(404, '申请不存在')
+if (application.status !== 'PENDING') throw new AppError(409, '该申请已处理')
+const operator = await prisma.projectMember.findUnique({
+where: { projectId_userId: { projectId: application.projectId, userId: operatorId } },
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第29页
+────────────────────────────────────────────────────────────────────────────────
+})
+if (!operator) throw new AppError(403, '不是项目成员')
+if (operator.role !== Role.OWNER && operator.role !== Role.ADMIN) {
+throw new AppError(403, '没有权限审批')
+}
+await prisma.projectApplication.update({
+where: { id: applicationId },
+data: { status: 'REJECTED' },
+})
+},
+async getMyApplication(userId: string, projectId: string): Promise<ProjectApplication | null> {
+const app = await prisma.projectApplication.findUnique({
+where: { projectId_userId: { projectId, userId } },
+})
+if (!app) return null
+return {
+id: app.id,
+projectId: app.projectId,
+userId: app.userId,
+status: app.status,
+createdAt: app.createdAt.toISOString(),
+}
+},
+async removeMember(projectId: string, targetUserId: string, operatorId: string): Promise<void> {
+if (targetUserId === operatorId) {
+throw new AppError(400, '不能移除自己')
+}
+const target = await prisma.projectMember.findUnique({
+where: { projectId_userId: { projectId, userId: targetUserId } },
+})
+if (!target) throw new AppError(404, '该用户不是项目成员')
+if (target.role === Role.OWNER) throw new AppError(403, '不能移除项目创建者')
+await prisma.projectMember.delete({
+where: { projectId_userId: { projectId, userId: targetUserId } },
+})
+},
+}
+function formatProject(project: {
+id: string
+name: string
+course: string | null
+description: string | null
+deadline: Date | null
+inviteCode: string
+createdBy: string
+createdAt: Date
+updatedAt: Date
+_count: { members: number; tasks: number }
+tasks: { id: string }[]
+}): Project {
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第30页
+────────────────────────────────────────────────────────────────────────────────
+return {
+id: project.id,
+name: project.name,
+course: project.course,
+description: project.description,
+deadline: project.deadline?.toISOString() ?? null,
+inviteCode: project.inviteCode,
+createdBy: project.createdBy,
+createdAt: project.createdAt.toISOString(),
+updatedAt: project.updatedAt.toISOString(),
+memberCount: project._count.members,
+taskCount: project._count.tasks,
+completedTaskCount: project.tasks.length,
+}
+}
+
+// ========== packages/server/src/services/task.service.ts ==========
+
+import { prisma } from '../config/database.js'
+import { AppError } from '../middleware/error.middleware.js'
+import type { Task, CreateTaskInput, UpdateTaskInput, ReorderTaskInput } from '@cotask/shared'
+import { emitTaskCreated, emitTaskUpdated, emitTaskDeleted, emitTaskMoved } from '../socket/service.js'
+export const taskService = {
+async list(projectId: string): Promise<Task[]> {
+const tasks = await prisma.task.findMany({
+where: { projectId },
+include: {
+assignee: { select: { id: true, name: true, avatar: true } },
+dependsOnTask: { select: { id: true, title: true } },
+},
+orderBy: [{ status: 'asc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }],
+})
+return tasks.map(formatTask)
+},
+async create(projectId: string, userId: string, data: CreateTaskInput): Promise<Task> {
+const member = await prisma.projectMember.findUnique({
+where: { projectId_userId: { projectId, userId } },
+})
+if (!member) throw new AppError(403, '不是项目成员')
+if (data.dependsOn) {
+const depTask = await prisma.task.findFirst({
+where: { id: data.dependsOn, projectId },
+})
+if (!depTask) throw new AppError(400, '依赖的任务不存在于当前项目')
+}
+const maxOrder = await prisma.task.findFirst({
+where: { projectId, status: data.status ?? 'TODO' },
+orderBy: { sortOrder: 'desc' },
+select: { sortOrder: true },
+})
+────────────────────────────────────────────────────────────────────────────────
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                        后 30 页（第31-60页）
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第31页
+────────────────────────────────────────────────────────────────────────────────
+navigator.clipboard.writeText(currentProject.inviteCode).then(() => {
+setCopied(true)
+setTimeout(() => setCopied(false), 2000)
+})
+}
+return (
+<div>
+<h1 className="text-2xl font-bold text-text-primary mb-1">
+{currentProject?.name ?? '项目概览'}
+</h1>
+{currentProject?.course && (
+<p className="text-text-secondary mb-6">{currentProject.course}</p>
+)}
+{/* KPI Cards */}
+<div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+<StatCard label="总任务" value={totalTasks} icon="📋" />
+<StatCard label="已完成" value={doneTasks} icon="✅" />
+<StatCard label="进行中" value={inProgressTasks} icon="🔄" />
+<StatCard
+label="剩余天数"
+value={days !== null ? (days > 0 ? days : '已截止') : '-'}
+icon="⏰"
+highlight={days !== null && days <= 3}
+/>
+</div>
+{/* Invite Code */}
+{currentProject?.inviteCode && (
+<div className="card mb-6 flex items-center justify-between">
+<div>
+<span className="text-sm text-text-secondary">邀请码</span>
+<p className="text-lg font-mono font-semibold text-text-primary tracking-wider">
+{currentProject.inviteCode}
+</p>
+</div>
+<button
+onClick={handleCopy}
+className="btn-secondary text-sm"
+>
+{copied ? '✓ 已复制' : '复制'}
+</button>
+</div>
+)}
+{/* Progress Bar */}
+<div className="card mb-6">
+<div className="flex items-center justify-between mb-3">
+<h3 className="font-semibold text-text-primary">完成进度</h3>
+<span className="text-sm text-text-secondary">{completionRate}%</span>
+</div>
+<div className="w-full bg-gray-100 rounded-full h-2.5">
+<div
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第32页
+────────────────────────────────────────────────────────────────────────────────
+className="bg-primary-500 h-2.5 rounded-full transition-all duration-500"
+style={{ width: `${completionRate}%` }}
+/>
+</div>
+<p className="text-xs text-text-secondary mt-2">
+{doneTasks} / {totalTasks} 个任务已完成
+</p>
+</div>
+{/* Quick Actions */}
+<div className="flex gap-3 mb-6">
+<Link to={`/projects/${projectId}/board`} className="btn-primary">
+查看任务看板
+</Link>
+<Link to={`/projects/${projectId}/contributions`} className="btn-secondary">
+查看贡献度
+</Link>
+</div>
+{/* Project Applications */}
+{projectId && (
+<div className="card">
+<h3 className="font-semibold text-text-primary mb-4">待审批申请</h3>
+<ProjectApplications projectId={projectId} />
+</div>
+)}
+</div>
+)
+}
+function StatCard({
+label,
+value,
+icon,
+highlight,
+}: {
+label: string
+value: string | number
+icon: string
+highlight?: boolean
+}) {
+return (
+<div className="card">
+<div className="text-2xl mb-1">{icon}</div>
+<div className={`text-2xl font-bold ${highlight ? 'text-red-500' : 'text-text-primary'}`}>
+{value}
+</div>
+<div className="text-xs text-text-secondary mt-1">{label}</div>
+</div>
+)
+}
+
+// ========== packages/web/src/features/discussion/DiscussionPage.tsx ==========
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第33页
+────────────────────────────────────────────────────────────────────────────────
+
+import { useState, useEffect, useRef } from 'react'
+import { useParams } from 'react-router-dom'
+import { useDiscussionStore } from './discussion.store'
+import { useAuthStore } from '@/features/auth/auth.store'
+import Avatar from '@/components/ui/Avatar'
+import Spinner from '@/components/ui/Spinner'
+export default function DiscussionPage() {
+const { projectId } = useParams<{ projectId: string }>()
+const { messages, isLoading, fetchMessages, sendMessage, setupSocket, cleanupSocket } =
+useDiscussionStore()
+const user = useAuthStore((s) => s.user)
+const [input, setInput] = useState('')
+const messagesEndRef = useRef<HTMLDivElement>(null)
+const listRef = useRef<HTMLDivElement>(null)
+useEffect(() => {
+if (!projectId) return
+fetchMessages(projectId)
+setupSocket(projectId)
+return () => cleanupSocket()
+}, [projectId, fetchMessages, setupSocket, cleanupSocket])
+useEffect(() => {
+messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+}, [messages])
+const handleSend = () => {
+if (!input.trim()) return
+sendMessage(input)
+setInput('')
+}
+const handleKeyDown = (e: React.KeyboardEvent) => {
+if (e.key === 'Enter' && !e.shiftKey) {
+e.preventDefault()
+handleSend()
+}
+}
+if (isLoading) {
+return (
+<div className="flex items-center justify-center h-full">
+<Spinner />
+</div>
+)
+}
+return (
+<div className="flex flex-col h-full">
+{/* Header */}
+<div className="px-6 py-4 border-b bg-white">
+<h1 className="text-lg font-bold text-text-primary">小组讨论</h1>
+<p className="text-xs text-text-secondary mt-0.5">仅项目成员可见</p>
+</div>
+{/* Messages */}
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第34页
+────────────────────────────────────────────────────────────────────────────────
+<div ref={listRef} className="flex-1 overflow-y-auto px-6 py-4 space-y-4 bg-surface">
+{messages.length === 0 && (
+<div className="text-center text-text-secondary text-sm py-12">
+还没有消息，快来发起讨论吧 💬
+</div>
+)}
+{messages.map((msg) => {
+const isMe = msg.userId === user?.id
+return (
+<div key={msg.id} className={`flex gap-3 ${isMe ? 'flex-row-reverse' : ''}`}>
+{!isMe && (
+<Avatar
+name={msg.user.name}
+src={msg.user.avatar}
+size="sm"
+className="flex-shrink-0 mt-0.5"
+/>
+)}
+<div className={`max-w-[70%] ${isMe ? 'items-end' : 'items-start'}`}>
+{!isMe && (
+<p className="text-xs text-text-secondary mb-1">{msg.user.name}</p>
+)}
+<div
+className={`px-3 py-2 rounded-xl text-sm whitespace-pre-wrap break-words ${
+isMe
+? 'bg-primary text-white rounded-tr-sm'
+: 'bg-white border text-black rounded-tl-sm'
+}`}
+>
+{msg.content}
+</div>
+<p className={`text-[10px] text-text-secondary mt-1 ${isMe ? 'text-right' : ''}`}>
+{new Date(msg.createdAt).toLocaleTimeString('zh-CN', {
+hour: '2-digit',
+minute: '2-digit',
+})}
+</p>
+</div>
+</div>
+)
+})}
+<div ref={messagesEndRef} />
+</div>
+{/* Input */}
+<div className="px-6 py-4 border-t bg-white">
+<div className="flex gap-2">
+<textarea
+className="input flex-1 resize-none"
+rows={1}
+placeholder="输入消息，按 Enter 发送..."
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第35页
+────────────────────────────────────────────────────────────────────────────────
+value={input}
+onChange={(e) => setInput(e.target.value)}
+onKeyDown={handleKeyDown}
+/>
+<button
+className="btn-primary px-4"
+onClick={handleSend}
+disabled={!input.trim()}
+>
+发送
+</button>
+</div>
+</div>
+</div>
+)
+}
+
+// ========== packages/web/src/features/discussion/discussion.api.ts ==========
+
+import api from '@/lib/api'
+import type { DiscussionMessage, ApiResponse } from '@cotask/shared'
+export const discussionApi = {
+getMessages: (projectId: string, limit?: number, before?: string) => {
+const params = new URLSearchParams()
+if (limit) params.set('limit', String(limit))
+if (before) params.set('before', before)
+const qs = params.toString()
+return api.get<ApiResponse<DiscussionMessage[]>>(
+`/projects/${projectId}/discussion/messages${qs ? `?${qs}` : ''}`,
+)
+},
+}
+
+// ========== packages/web/src/features/discussion/discussion.store.ts ==========
+
+import { create } from 'zustand'
+import type { DiscussionMessage } from '@cotask/shared'
+import { discussionApi } from './discussion.api'
+import { getSocket } from '@/lib/socket'
+interface DiscussionState {
+messages: DiscussionMessage[]
+isLoading: boolean
+projectId: string | null
+fetchMessages: (projectId: string) => Promise<void>
+sendMessage: (content: string) => void
+setupSocket: (projectId: string) => void
+cleanupSocket: () => void
+}
+export const useDiscussionStore = create<DiscussionState>((set, get) => ({
+messages: [],
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第36页
+────────────────────────────────────────────────────────────────────────────────
+isLoading: false,
+projectId: null,
+fetchMessages: async (projectId) => {
+set({ isLoading: true, projectId })
+try {
+const res = await discussionApi.getMessages(projectId, 50)
+set({ messages: res.data.data ?? [], isLoading: false })
+} catch {
+set({ isLoading: false })
+}
+},
+sendMessage: (content) => {
+const { projectId } = get()
+if (!projectId || !content.trim()) return
+const socket = getSocket()
+if (!socket) return
+socket.emit('discussion:send', { projectId, content: content.trim() })
+},
+setupSocket: (projectId) => {
+const socket = getSocket()
+if (!socket) return
+socket.emit('join:project', projectId)
+socket.on('discussion:new', (data: { projectId: string; message: DiscussionMessage }) => {
+if (data.projectId !== projectId) return
+set((s) => {
+if (s.messages.some((m) => m.id === data.message.id)) return s
+return { messages: [...s.messages, data.message] }
+})
+})
+},
+cleanupSocket: () => {
+const socket = getSocket()
+if (socket) {
+socket.off('discussion:new')
+}
+set({ messages: [], projectId: null })
+},
+}))
+
+// ========== packages/web/src/features/projects/ProjectApplications.tsx ==========
+
+import { useEffect } from 'react'
+import { useProjectsStore } from './projects.store'
+import Button from '@/components/ui/Button'
+import Spinner from '@/components/ui/Spinner'
+import Avatar from '@/components/ui/Avatar'
+export default function ProjectApplications({ projectId }: { projectId: string }) {
+const { applications, applicationsLoading, fetchApplications, approveApplication, rejectApplication } = useProjectsStore()
+useEffect(() => {
+fetchApplications(projectId)
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第37页
+────────────────────────────────────────────────────────────────────────────────
+}, [projectId, fetchApplications])
+if (applicationsLoading) {
+return (
+<div className="flex items-center justify-center py-8">
+<Spinner size="md" />
+</div>
+)
+}
+if (applications.length === 0) {
+return (
+<div className="text-center py-8">
+<p className="text-text-secondary text-sm">暂无待审批的申请</p>
+</div>
+)
+}
+return (
+<div className="space-y-3">
+{applications.map((app) => (
+<div key={app.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+<div className="flex items-center gap-3">
+<Avatar name={app.user?.name ?? '?'} src={app.user?.avatar} size="sm" />
+<div>
+<p className="text-sm font-medium text-text-primary">{app.user?.name ?? '未知用户'}</p>
+<p className="text-xs text-text-secondary">申请加入项目</p>
+</div>
+</div>
+<div className="flex gap-2">
+<Button
+size="sm"
+variant="ghost"
+onClick={() => rejectApplication(projectId, app.id)}
+>
+拒绝
+</Button>
+<Button
+size="sm"
+onClick={() => approveApplication(projectId, app.id)}
+>
+同意
+</Button>
+</div>
+</div>
+))}
+</div>
+)
+}
+
+// ========== packages/web/src/features/projects/ProjectExplorePage.tsx ==========
+
+import { useEffect, useState } from 'react'
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第38页
+────────────────────────────────────────────────────────────────────────────────
+import { useProjectsStore } from './projects.store'
+import Button from '@/components/ui/Button'
+import Spinner from '@/components/ui/Spinner'
+export default function ProjectExplorePage() {
+const { exploreProjects, exploreLoading, error, fetchExploreProjects, applyToProject } = useProjectsStore()
+useEffect(() => {
+fetchExploreProjects()
+}, [fetchExploreProjects])
+if (exploreLoading) {
+return (
+<div className="flex items-center justify-center py-20">
+<Spinner size="lg" />
+</div>
+)
+}
+if (error) {
+return (
+<div className="text-center py-20">
+<p className="text-red-500 mb-4">{error}</p>
+<button className="btn-primary" onClick={fetchExploreProjects}>
+重试
+</button>
+</div>
+)
+}
+return (
+<div>
+<div className="mb-6">
+<h1 className="text-2xl font-bold text-text-primary">项目广场</h1>
+<p className="text-sm text-text-secondary mt-1">发现并申请加入感兴趣的项目</p>
+</div>
+{exploreProjects.length === 0 ? (
+<div className="text-center py-20">
+<p className="text-4xl mb-4">🎉</p>
+<p className="text-text-secondary">暂无可发现的项目</p>
+<p className="text-sm text-text-secondary mt-1">所有项目你都已加入啦</p>
+</div>
+) : (
+<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+{exploreProjects.map((project) => (
+<ProjectExploreCard key={project.id} project={project} onApply={applyToProject} />
+))}
+</div>
+)}
+</div>
+)
+}
+function ProjectExploreCard({
+project,
+onApply,
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第39页
+────────────────────────────────────────────────────────────────────────────────
+}: {
+project: { id: string; name: string; course: string | null; description: string | null; memberCount?: number; taskCount?: number; completedTaskCount?: number }
+onApply: (projectId: string) => Promise<unknown>
+}) {
+const [applying, setApplying] = useState(false)
+const [applied, setApplied] = useState(false)
+const [applyError, setApplyError] = useState<string | null>(null)
+const handleApply = async () => {
+setApplying(true)
+setApplyError(null)
+try {
+await onApply(project.id)
+setApplied(true)
+} catch (err: any) {
+setApplyError(err.response?.data?.message || '申请失败')
+} finally {
+setApplying(false)
+}
+}
+return (
+<div className="card">
+<h3 className="font-semibold text-text-primary">{project.name}</h3>
+{project.course && (
+<p className="text-sm text-text-secondary mt-1">{project.course}</p>
+)}
+{project.description && (
+<p className="text-sm text-text-secondary mt-2 line-clamp-2">{project.description}</p>
+)}
+<div className="flex items-center justify-between mt-4">
+<div className="flex items-center gap-3 text-xs text-text-secondary">
+<span>👥 {project.memberCount ?? 0} 人</span>
+<span>📋 {project.completedTaskCount ?? 0}/{project.taskCount ?? 0} 完成</span>
+</div>
+</div>
+{applyError && (
+<p className="text-xs text-red-500 mt-2">{applyError}</p>
+)}
+<Button
+className="mt-3 w-full"
+loading={applying}
+disabled={applied}
+variant={applied ? 'secondary' : 'primary'}
+onClick={handleApply}
+>
+{applied ? '已申请 ✓' : '申请加入'}
+</Button>
+</div>
+)
+}
+
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第40页
+────────────────────────────────────────────────────────────────────────────────
+// ========== packages/web/src/features/projects/ProjectListPage.tsx ==========
+
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useProjectsStore } from './projects.store'
+import Button from '@/components/ui/Button'
+import Input from '@/components/ui/Input'
+import Modal from '@/components/ui/Modal'
+import Spinner from '@/components/ui/Spinner'
+import { formatDate, daysUntil } from '@/lib/utils'
+export default function ProjectListPage() {
+const { projects, isLoading, error, fetchProjects, createProject, joinProject } = useProjectsStore()
+const [showCreate, setShowCreate] = useState(false)
+const [showJoin, setShowJoin] = useState(false)
+useEffect(() => {
+fetchProjects()
+}, [fetchProjects])
+if (isLoading) {
+return (
+<div className="flex items-center justify-center py-20">
+<Spinner size="lg" />
+</div>
+)
+}
+if (error) {
+return (
+<div className="text-center py-20">
+<p className="text-red-500 mb-4">{error}</p>
+<button className="btn-primary" onClick={fetchProjects}>
+重试
+</button>
+</div>
+)
+}
+return (
+<div>
+<div className="flex items-center justify-between mb-6">
+<h1 className="text-2xl font-bold text-text-primary">我的项目</h1>
+<div className="flex gap-3">
+<Button variant="secondary" onClick={() => setShowJoin(true)}>
+加入项目
+</Button>
+<Button onClick={() => setShowCreate(true)}>创建项目</Button>
+</div>
+</div>
+{projects.length === 0 ? (
+<div className="text-center py-20">
+<p className="text-text-secondary mb-4">还没有项目</p>
+<Button onClick={() => setShowCreate(true)}>创建第一个项目</Button>
+</div>
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第41页
+────────────────────────────────────────────────────────────────────────────────
+) : (
+<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+{projects.map((project) => {
+const days = daysUntil(project.deadline)
+return (
+<Link key={project.id} to={`/projects/${project.id}`} className="card group">
+<h3 className="font-semibold text-text-primary group-hover:text-primary-500 transition-colors">
+{project.name}
+</h3>
+{project.course && (
+<p className="text-sm text-text-secondary mt-1">{project.course}</p>
+)}
+<div className="flex items-center gap-4 mt-4 text-xs text-text-secondary">
+<span>👥 {project.memberCount} 人</span>
+<span>📋 {project.completedTaskCount}/{project.taskCount} 完成</span>
+{days !== null && (
+<span className={days < 3 ? 'text-red-500 font-medium' : ''}>
+⏰ {days > 0 ? `${days} 天后截止` : '已截止'}
+</span>
+)}
+</div>
+</Link>
+)
+})}
+<button
+onClick={() => setShowCreate(true)}
+className="card border-dashed flex items-center justify-center min-h-[140px]
+text-text-secondary hover:text-primary-500 hover:border-primary-500 transition-colors"
+>
++ 创建新项目
+</button>
+</div>
+)}
+<CreateProjectModal open={showCreate} onClose={() => setShowCreate(false)} onCreate={createProject} />
+<JoinProjectModal open={showJoin} onClose={() => setShowJoin(false)} onJoin={joinProject} />
+</div>
+)
+}
+function CreateProjectModal({
+open,
+onClose,
+onCreate,
+}: {
+open: boolean
+onClose: () => void
+onCreate: (data: CreateProjectInput) => Promise<Project>
+}) {
+const [name, setName] = useState('')
+const [course, setCourse] = useState('')
+const [deadline, setDeadline] = useState('')
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第42页
+────────────────────────────────────────────────────────────────────────────────
+const [loading, setLoading] = useState(false)
+const handleSubmit = async (e: React.FormEvent) => {
+e.preventDefault()
+setLoading(true)
+try {
+await onCreate({
+name,
+course: course || undefined,
+deadline: deadline ? new Date(deadline).toISOString() : undefined,
+})
+setName('')
+setCourse('')
+setDeadline('')
+onClose()
+} finally {
+setLoading(false)
+}
+}
+return (
+<Modal open={open} onClose={onClose} title="创建项目">
+<form onSubmit={handleSubmit} className="space-y-4">
+<Input
+id="project-name"
+label="项目名称"
+placeholder="如：软件工程大作业"
+value={name}
+onChange={(e) => setName(e.target.value)}
+required
+/>
+<Input
+id="course"
+label="课程名称（可选）"
+placeholder="如：软件工程"
+value={course}
+onChange={(e) => setCourse(e.target.value)}
+/>
+<Input
+id="deadline"
+label="截止日期（可选）"
+type="date"
+value={deadline}
+onChange={(e) => setDeadline(e.target.value)}
+/>
+<div className="flex gap-3 justify-end">
+<Button type="button" variant="ghost" onClick={onClose}>取消</Button>
+<Button type="submit" loading={loading}>创建</Button>
+</div>
+</form>
+</Modal>
+)
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第43页
+────────────────────────────────────────────────────────────────────────────────
+}
+function JoinProjectModal({
+open,
+onClose,
+onJoin,
+}: {
+open: boolean
+onClose: () => void
+onJoin: (code: string) => Promise<Project>
+}) {
+const [code, setCode] = useState('')
+const [loading, setLoading] = useState(false)
+const [joinError, setJoinError] = useState<string | null>(null)
+const handleSubmit = async (e: React.FormEvent) => {
+e.preventDefault()
+setLoading(true)
+setJoinError(null)
+try {
+await onJoin(code)
+setCode('')
+setJoinError(null)
+onClose()
+} catch (err: any) {
+setJoinError(err.response?.data?.message || '加入失败')
+} finally {
+setLoading(false)
+}
+}
+return (
+<Modal open={open} onClose={onClose} title="加入项目">
+<form onSubmit={handleSubmit} className="space-y-4">
+<Input
+id="invite-code"
+label="邀请码"
+placeholder="输入项目邀请码"
+value={code}
+onChange={(e) => setCode(e.target.value)}
+required
+/>
+{joinError && (
+<p className="text-sm text-red-500">{joinError}</p>
+)}
+<div className="flex gap-3 justify-end">
+<Button type="button" variant="ghost" onClick={onClose}>取消</Button>
+<Button type="submit" loading={loading}>加入</Button>
+</div>
+</form>
+</Modal>
+)
+}
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第44页
+────────────────────────────────────────────────────────────────────────────────
+import type { CreateProjectInput, Project } from '@cotask/shared'
+
+// ========== packages/web/src/features/projects/projects.api.ts ==========
+
+import api from '@/lib/api'
+import type { Project, ProjectMember, CreateProjectInput, JoinProjectInput, ProjectApplication, ApiResponse } from '@cotask/shared'
+export const projectsApi = {
+list: () =>
+api.get<ApiResponse<Project[]>>('/projects'),
+explore: () =>
+api.get<ApiResponse<Project[]>>('/projects/explore'),
+getById: (id: string) =>
+api.get<ApiResponse<Project>>(`/projects/${id}`),
+create: (data: CreateProjectInput) =>
+api.post<ApiResponse<Project>>('/projects', data),
+join: (data: JoinProjectInput) =>
+api.post<ApiResponse<Project>>('/projects/join', data),
+joinById: (id: string) =>
+api.post<ApiResponse<Project>>(`/projects/${id}/join`),
+apply: (id: string) =>
+api.post<ApiResponse<ProjectApplication>>(`/projects/${id}/apply`),
+getApplications: (id: string) =>
+api.get<ApiResponse<ProjectApplication[]>>(`/projects/${id}/applications`),
+getMyApplication: (id: string) =>
+api.get<ApiResponse<ProjectApplication | null>>(`/projects/${id}/my-application`),
+approveApplication: (projectId: string, appId: string) =>
+api.patch<ApiResponse<null>>(`/projects/${projectId}/applications/${appId}/approve`),
+rejectApplication: (projectId: string, appId: string) =>
+api.patch<ApiResponse<null>>(`/projects/${projectId}/applications/${appId}/reject`),
+getMembers: (id: string) =>
+api.get<ApiResponse<ProjectMember[]>>(`/projects/${id}/members`),
+removeMember: (id: string, userId: string) =>
+api.delete<ApiResponse<null>>(`/projects/${id}/members/${userId}`),
+}
+
+// ========== packages/web/src/features/projects/projects.store.ts ==========
+
+import { create } from 'zustand'
+import type { Project, CreateProjectInput, ProjectApplication } from '@cotask/shared'
+import { projectsApi } from './projects.api'
+interface ProjectsState {
+projects: Project[]
+exploreProjects: Project[]
+currentProject: Project | null
+applications: ProjectApplication[]
+isLoading: boolean
+exploreLoading: boolean
+applicationsLoading: boolean
+error: string | null
+fetchProjects: () => Promise<void>
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第45页
+────────────────────────────────────────────────────────────────────────────────
+fetchExploreProjects: () => Promise<void>
+fetchProject: (id: string) => Promise<void>
+fetchApplications: (projectId: string) => Promise<void>
+createProject: (data: CreateProjectInput) => Promise<Project>
+joinProject: (inviteCode: string) => Promise<Project>
+applyToProject: (projectId: string) => Promise<ProjectApplication>
+approveApplication: (projectId: string, appId: string) => Promise<void>
+rejectApplication: (projectId: string, appId: string) => Promise<void>
+}
+export const useProjectsStore = create<ProjectsState>((set) => ({
+projects: [],
+exploreProjects: [],
+currentProject: null,
+applications: [],
+isLoading: false,
+exploreLoading: false,
+applicationsLoading: false,
+error: null,
+fetchProjects: async () => {
+set({ isLoading: true, error: null })
+try {
+const res = await projectsApi.list()
+set({ projects: res.data.data ?? [], isLoading: false })
+} catch {
+set({ isLoading: false, error: '加载项目列表失败' })
+}
+},
+fetchExploreProjects: async () => {
+set({ exploreLoading: true, error: null })
+try {
+const res = await projectsApi.explore()
+set({ exploreProjects: res.data.data ?? [], exploreLoading: false })
+} catch {
+set({ exploreLoading: false, error: '加载项目广场失败' })
+}
+},
+fetchProject: async (id) => {
+set({ isLoading: true, error: null })
+try {
+const res = await projectsApi.getById(id)
+set({ currentProject: res.data.data, isLoading: false })
+} catch {
+set({ isLoading: false, error: '加载项目详情失败' })
+}
+},
+fetchApplications: async (projectId) => {
+set({ applicationsLoading: true, error: null })
+try {
+const res = await projectsApi.getApplications(projectId)
+set({ applications: res.data.data ?? [], applicationsLoading: false })
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第46页
+────────────────────────────────────────────────────────────────────────────────
+} catch {
+set({ applicationsLoading: false, error: '加载申请列表失败' })
+}
+},
+createProject: async (data) => {
+const res = await projectsApi.create(data)
+const project = res.data.data!
+set((s) => ({ projects: [project, ...s.projects] }))
+return project
+},
+joinProject: async (inviteCode) => {
+const res = await projectsApi.join({ inviteCode })
+const project = res.data.data!
+set((s) => ({
+projects: [project, ...s.projects],
+exploreProjects: s.exploreProjects.filter((p) => p.id !== project.id),
+}))
+return project
+},
+applyToProject: async (projectId) => {
+const res = await projectsApi.apply(projectId)
+return res.data.data!
+},
+approveApplication: async (projectId, appId) => {
+await projectsApi.approveApplication(projectId, appId)
+set((s) => ({
+applications: s.applications.filter((a) => a.id !== appId),
+}))
+},
+rejectApplication: async (projectId, appId) => {
+await projectsApi.rejectApplication(projectId, appId)
+set((s) => ({
+applications: s.applications.filter((a) => a.id !== appId),
+}))
+},
+}))
+
+// ========== packages/web/src/features/tasks/KanbanBoard.tsx ==========
+
+import { useState } from 'react'
+import {
+DndContext,
+DragEndEvent,
+DragOverlay,
+DragStartEvent,
+PointerSensor,
+useSensor,
+useSensors,
+closestCorners,
+} from '@dnd-kit/core'
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第47页
+────────────────────────────────────────────────────────────────────────────────
+import type { Task, TaskStatus } from '@cotask/shared'
+import { TASK_STATUS_ORDER } from '@cotask/shared'
+import { useTasksStore } from './tasks.store'
+import KanbanColumn from './KanbanColumn'
+import TaskCard from './TaskCard'
+interface KanbanBoardProps {
+projectId: string
+onTaskClick?: (task: Task) => void
+}
+export default function KanbanBoard({ projectId, onTaskClick }: KanbanBoardProps) {
+const { tasks, moveTask } = useTasksStore()
+const [activeTask, setActiveTask] = useState<Task | null>(null)
+const sensors = useSensors(
+useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+)
+const handleDragStart = (event: DragStartEvent) => {
+const task = tasks.find((t) => t.id === event.active.id)
+if (task) setActiveTask(task)
+}
+const handleDragEnd = (event: DragEndEvent) => {
+setActiveTask(null)
+const { active, over } = event
+if (!over) return
+const taskId = active.id as string
+const overId = over.id as string
+let newStatus: TaskStatus
+if (TASK_STATUS_ORDER.includes(overId as TaskStatus)) {
+newStatus = overId as TaskStatus
+} else {
+const overTask = tasks.find((t) => t.id === overId)
+if (!overTask) return
+newStatus = overTask.status as TaskStatus
+}
+const columnTasks = tasks
+.filter((t) => t.status === newStatus && t.id !== taskId)
+.sort((a, b) => a.sortOrder - b.sortOrder)
+let newSortOrder = 0
+if (overId !== newStatus) {
+const overIndex = columnTasks.findIndex((t) => t.id === overId)
+if (overIndex >= 0) {
+newSortOrder = columnTasks[overIndex].sortOrder
+}
+} else {
+newSortOrder = columnTasks.length > 0 ? columnTasks[columnTasks.length - 1].sortOrder + 1 : 0
+}
+moveTask(projectId, taskId, { status: newStatus, sortOrder: newSortOrder })
+}
+return (
+<DndContext
+sensors={sensors}
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第48页
+────────────────────────────────────────────────────────────────────────────────
+collisionDetection={closestCorners}
+onDragStart={handleDragStart}
+onDragEnd={handleDragEnd}
+>
+<div className="flex gap-4 overflow-x-auto pb-4">
+{TASK_STATUS_ORDER.map((status) => (
+<KanbanColumn
+key={status}
+status={status}
+tasks={tasks.filter((t) => t.status === status).sort((a, b) => a.sortOrder - b.sortOrder)}
+onTaskClick={onTaskClick}
+/>
+))}
+</div>
+<DragOverlay>
+{activeTask ? <TaskCard task={activeTask} /> : null}
+</DragOverlay>
+</DndContext>
+)
+}
+
+// ========== packages/web/src/features/tasks/KanbanColumn.tsx ==========
+
+import { useDroppable } from '@dnd-kit/core'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import type { Task, TaskStatus } from '@cotask/shared'
+import { TASK_STATUS_LABELS } from '@cotask/shared'
+import TaskCard from './TaskCard'
+import { cn } from '@/lib/utils'
+interface KanbanColumnProps {
+status: TaskStatus
+tasks: Task[]
+onTaskClick?: (task: Task) => void
+}
+const STATUS_COLORS: Record<TaskStatus, string> = {
+TODO: 'bg-gray-100 text-gray-600',
+IN_PROGRESS: 'bg-blue-100 text-blue-600',
+REVIEW: 'bg-yellow-100 text-yellow-600',
+DONE: 'bg-green-100 text-green-600',
+}
+export default function KanbanColumn({ status, tasks, onTaskClick }: KanbanColumnProps) {
+const { setNodeRef, isOver } = useDroppable({ id: status })
+return (
+<div
+ref={setNodeRef}
+className={cn(
+'flex-1 min-w-[260px] max-w-[320px] flex flex-col rounded-xl',
+isOver && 'bg-primary-50/50',
+)}
+>
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第49页
+────────────────────────────────────────────────────────────────────────────────
+<div className="flex items-center gap-2 px-3 py-2 mb-2">
+<span className={cn('px-2 py-0.5 rounded-badge text-xs font-medium', STATUS_COLORS[status])}>
+{TASK_STATUS_LABELS[status]}
+</span>
+<span className="text-xs text-text-secondary">{tasks.length}</span>
+</div>
+<SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
+<div className="flex-1 space-y-2 px-1 pb-2 min-h-[100px]">
+{tasks.map((task) => (
+<TaskCard key={task.id} task={task} onClick={() => onTaskClick?.(task)} />
+))}
+</div>
+</SortableContext>
+</div>
+)
+}
+
+// ========== packages/web/src/features/tasks/TaskBoardPage.tsx ==========
+
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import type { Task, CreateTaskInput } from '@cotask/shared'
+import { useTasksStore } from './tasks.store'
+import { useProjectsStore } from '@/features/projects/projects.store'
+import KanbanBoard from './KanbanBoard'
+import Button from '@/components/ui/Button'
+import Input from '@/components/ui/Input'
+import Modal from '@/components/ui/Modal'
+import Spinner from '@/components/ui/Spinner'
+export default function TaskBoardPage() {
+const { projectId } = useParams<{ projectId: string }>()
+const { tasks, isLoading, fetchTasks, createTask, joinProjectRoom, leaveProjectRoom } = useTasksStore()
+const { currentProject, fetchProject } = useProjectsStore()
+const [showCreate, setShowCreate] = useState(false)
+const [selectedTask, setSelectedTask] = useState<Task | null>(null)
+useEffect(() => {
+if (projectId) {
+fetchTasks(projectId)
+fetchProject(projectId)
+joinProjectRoom(projectId)
+}
+return () => {
+if (projectId) {
+leaveProjectRoom(projectId)
+}
+}
+}, [projectId, fetchTasks, fetchProject, joinProjectRoom, leaveProjectRoom])
+if (isLoading) {
+return (
+<div className="flex items-center justify-center py-20">
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第50页
+────────────────────────────────────────────────────────────────────────────────
+<Spinner size="lg" />
+</div>
+)
+}
+return (
+<div>
+<div className="flex items-center justify-between mb-6">
+<div>
+<h1 className="text-2xl font-bold text-text-primary">
+{currentProject?.name ?? '任务看板'}
+</h1>
+<p className="text-sm text-text-secondary mt-1">拖拽任务卡片来更新状态</p>
+</div>
+<Button onClick={() => setShowCreate(true)}>新建任务</Button>
+</div>
+<KanbanBoard projectId={projectId!} onTaskClick={setSelectedTask} />
+<CreateTaskModal
+open={showCreate}
+onClose={() => setShowCreate(false)}
+projectId={projectId!}
+onCreate={createTask}
+/>
+{selectedTask && (
+<Modal open={!!selectedTask} onClose={() => setSelectedTask(null)} title={selectedTask.title}>
+<div className="space-y-3">
+{selectedTask.description && (
+<p className="text-sm text-text-secondary">{selectedTask.description}</p>
+)}
+<div className="text-xs text-text-secondary">
+创建于 {new Date(selectedTask.createdAt).toLocaleDateString('zh-CN')}
+</div>
+<div className="flex justify-end">
+<Button variant="ghost" onClick={() => setSelectedTask(null)}>关闭</Button>
+</div>
+</div>
+</Modal>
+)}
+</div>
+)
+}
+function CreateTaskModal({
+open,
+onClose,
+projectId,
+onCreate,
+}: {
+open: boolean
+onClose: () => void
+projectId: string
+onCreate: (projectId: string, data: CreateTaskInput) => Promise<Task>
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第51页
+────────────────────────────────────────────────────────────────────────────────
+}) {
+const [title, setTitle] = useState('')
+const [description, setDescription] = useState('')
+const [loading, setLoading] = useState(false)
+const handleSubmit = async (e: React.FormEvent) => {
+e.preventDefault()
+setLoading(true)
+try {
+await onCreate(projectId, { title, description: description || undefined })
+setTitle('')
+setDescription('')
+onClose()
+} finally {
+setLoading(false)
+}
+}
+return (
+<Modal open={open} onClose={onClose} title="新建任务">
+<form onSubmit={handleSubmit} className="space-y-4">
+<Input
+id="task-title"
+label="任务标题"
+placeholder="任务名称"
+value={title}
+onChange={(e) => setTitle(e.target.value)}
+required
+/>
+<div>
+<label htmlFor="task-desc" className="block text-sm font-medium text-text-primary mb-1.5">
+描述（可选）
+</label>
+<textarea
+id="task-desc"
+className="input min-h-[80px] resize-none"
+placeholder="任务详细描述..."
+value={description}
+onChange={(e) => setDescription(e.target.value)}
+/>
+</div>
+<div className="flex gap-3 justify-end">
+<Button type="button" variant="ghost" onClick={onClose}>取消</Button>
+<Button type="submit" loading={loading}>创建</Button>
+</div>
+</form>
+</Modal>
+)
+}
+
+// ========== packages/web/src/features/tasks/TaskCard.tsx ==========
+
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第52页
+────────────────────────────────────────────────────────────────────────────────
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import type { Task } from '@cotask/shared'
+import { PRIORITY_LABELS, PRIORITY_COLORS } from '@cotask/shared'
+import Avatar from '@/components/ui/Avatar'
+import Badge from '@/components/ui/Badge'
+import { formatDate, daysUntil } from '@/lib/utils'
+interface TaskCardProps {
+task: Task
+onClick?: () => void
+}
+export default function TaskCard({ task, onClick }: TaskCardProps) {
+const {
+attributes,
+listeners,
+setNodeRef,
+transform,
+transition,
+isDragging,
+} = useSortable({ id: task.id, data: { status: task.status } })
+const style = {
+transform: CSS.Transform.toString(transform),
+transition,
+}
+const days = daysUntil(task.dueDate)
+return (
+<div
+ref={setNodeRef}
+style={style}
+{...attributes}
+{...listeners}
+onClick={onClick}
+className={`bg-white border rounded-xl p-3 cursor-pointer transition-all duration-150
+hover:border-border-strong hover:shadow-sm
+${isDragging ? 'opacity-50 shadow-md' : ''}`}
+>
+<div className="flex items-start justify-between gap-2">
+<h4 className="text-sm font-medium text-text-primary leading-snug">{task.title}</h4>
+<span
+className="shrink-0 w-2 h-2 rounded-full mt-1.5"
+style={{ backgroundColor: PRIORITY_COLORS[task.priority] }}
+/>
+</div>
+{task.description && (
+<p className="text-xs text-text-secondary mt-1 line-clamp-2">{task.description}</p>
+)}
+<div className="flex items-center justify-between mt-3">
+<div className="flex items-center gap-2">
+<Badge variant={task.priority === 'P0' ? 'danger' : task.priority === 'P1' ? 'warning' : 'default'}>
+{PRIORITY_LABELS[task.priority]}
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第53页
+────────────────────────────────────────────────────────────────────────────────
+</Badge>
+{days !== null && days <= 2 && days >= 0 && (
+<Badge variant="danger">{days === 0 ? '今天截止' : `${days}天`}</Badge>
+)}
+</div>
+{task.assignee && (
+<Avatar name={task.assignee.name} src={task.assignee.avatar} size="sm" />
+)}
+</div>
+</div>
+)
+}
+
+// ========== packages/web/src/features/tasks/tasks.api.ts ==========
+
+import api from '@/lib/api'
+import type { Task, CreateTaskInput, UpdateTaskInput, ReorderTaskInput, ApiResponse } from '@cotask/shared'
+export const tasksApi = {
+list: (projectId: string) =>
+api.get<ApiResponse<Task[]>>(`/projects/${projectId}/tasks`),
+create: (projectId: string, data: CreateTaskInput) =>
+api.post<ApiResponse<Task>>(`/projects/${projectId}/tasks`, data),
+update: (projectId: string, taskId: string, data: UpdateTaskInput) =>
+api.patch<ApiResponse<Task>>(`/projects/${projectId}/tasks/${taskId}`, data),
+delete: (projectId: string, taskId: string) =>
+api.delete<ApiResponse<null>>(`/projects/${projectId}/tasks/${taskId}`),
+reorder: (projectId: string, taskId: string, data: ReorderTaskInput) =>
+api.patch<ApiResponse<Task>>(`/projects/${projectId}/tasks/${taskId}/reorder`, data),
+}
+
+// ========== packages/web/src/features/tasks/tasks.store.ts ==========
+
+import { create } from 'zustand'
+import type { Task, CreateTaskInput, UpdateTaskInput, ReorderTaskInput, TaskStatus } from '@cotask/shared'
+import { tasksApi } from './tasks.api'
+import { getSocket, registerTaskCallbacks, clearTaskCallbacks } from '@/lib/socket'
+interface TasksState {
+tasks: Task[]
+isLoading: boolean
+projectId: string | null
+fetchTasks: (projectId: string) => Promise<void>
+createTask: (projectId: string, data: CreateTaskInput) => Promise<Task>
+updateTask: (projectId: string, taskId: string, data: UpdateTaskInput) => Promise<Task>
+deleteTask: (projectId: string, taskId: string) => Promise<void>
+moveTask: (projectId: string, taskId: string, data: ReorderTaskInput) => Promise<void>
+joinProjectRoom: (projectId: string) => void
+leaveProjectRoom: (projectId: string) => void
+}
+export const useTasksStore = create<TasksState>((set, get) => ({
+tasks: [],
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第54页
+────────────────────────────────────────────────────────────────────────────────
+isLoading: false,
+projectId: null,
+fetchTasks: async (projectId) => {
+set({ isLoading: true })
+try {
+const res = await tasksApi.list(projectId)
+set({ tasks: res.data.data ?? [], isLoading: false })
+} catch {
+set({ isLoading: false })
+}
+},
+createTask: async (projectId, data) => {
+const res = await tasksApi.create(projectId, data)
+const task = res.data.data!
+set((s) => ({ tasks: [...s.tasks, task] }))
+return task
+},
+updateTask: async (projectId, taskId, data) => {
+const res = await tasksApi.update(projectId, taskId, data)
+const updated = res.data.data!
+set((s) => ({ tasks: s.tasks.map((t) => (t.id === taskId ? updated : t)) }))
+return updated
+},
+deleteTask: async (projectId, taskId) => {
+await tasksApi.delete(projectId, taskId)
+set((s) => ({ tasks: s.tasks.filter((t) => t.id !== taskId) }))
+},
+moveTask: async (projectId, taskId, data) => {
+const previousTasks = get().tasks
+set((s) => ({
+tasks: s.tasks.map((t) =>
+t.id === taskId ? { ...t, status: data.status, sortOrder: data.sortOrder } : t,
+),
+}))
+try {
+await tasksApi.reorder(projectId, taskId, data)
+} catch {
+try {
+const res = await tasksApi.list(projectId)
+set({ tasks: res.data.data ?? previousTasks })
+} catch {
+set({ tasks: previousTasks })
+}
+}
+},
+joinProjectRoom: (projectId: string) => {
+const socket = getSocket()
+if (!socket) return
+socket.emit('join:project', projectId)
+set({ projectId })
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第55页
+────────────────────────────────────────────────────────────────────────────────
+registerTaskCallbacks({
+onTaskCreated: (data) => {
+if (data.projectId === projectId) {
+set((s) => {
+if (s.tasks.some((t) => t.id === data.task.id)) return s
+return { tasks: [...s.tasks, data.task] }
+})
+}
+},
+onTaskUpdated: (data) => {
+if (data.projectId === projectId) {
+set((s) => ({
+tasks: s.tasks.map((t) => (t.id === data.task.id ? data.task : t)),
+}))
+}
+},
+onTaskDeleted: (data) => {
+if (data.projectId === projectId) {
+set((s) => ({
+tasks: s.tasks.filter((t) => t.id !== data.taskId),
+}))
+}
+},
+onTaskMoved: (data) => {
+if (data.projectId === projectId) {
+set((s) => ({
+tasks: s.tasks.map((t) => (t.id === data.task.id ? data.task : t)),
+}))
+}
+},
+})
+},
+leaveProjectRoom: (projectId: string) => {
+const socket = getSocket()
+if (socket) {
+socket.emit('leave:project', projectId)
+}
+clearTaskCallbacks()
+set({ projectId: null })
+},
+}))
+
+// ========== packages/web/src/hooks/useCountdown.ts ==========
+
+import { useState, useEffect } from 'react'
+export function useCountdown(targetDate: string | null) {
+const [timeLeft, setTimeLeft] = useState<{
+days: number
+hours: number
+minutes: number
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第56页
+────────────────────────────────────────────────────────────────────────────────
+seconds: number
+} | null>(null)
+useEffect(() => {
+if (!targetDate) {
+setTimeLeft(null)
+return
+}
+const calculate = () => {
+const diff = new Date(targetDate).getTime() - Date.now()
+if (diff <= 0) {
+setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 })
+return
+}
+setTimeLeft({
+days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+minutes: Math.floor((diff / (1000 * 60)) % 60),
+seconds: Math.floor((diff / 1000) % 60),
+})
+}
+calculate()
+const timer = setInterval(calculate, 1000)
+return () => clearInterval(timer)
+}, [targetDate])
+return timeLeft
+}
+
+// ========== packages/web/src/lib/api.ts ==========
+
+import axios from 'axios'
+const api = axios.create({
+baseURL: '/api',
+withCredentials: true,
+})
+api.interceptors.request.use((config) => {
+const token = localStorage.getItem('accessToken')
+if (token) {
+config.headers.Authorization = `Bearer ${token}`
+}
+return config
+})
+let isRefreshing = false
+let failedQueue: Array<{ resolve: (token: string) => void; reject: (err: any) => void }> = []
+function processQueue(error: any, token: string | null = null) {
+failedQueue.forEach((prom) => {
+if (error) {
+prom.reject(error)
+} else {
+prom.resolve(token!)
+}
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第57页
+────────────────────────────────────────────────────────────────────────────────
+})
+failedQueue = []
+}
+api.interceptors.response.use(
+(res) => res,
+async (error) => {
+const originalRequest = error.config
+if (error.response?.status === 401 && !originalRequest._retry) {
+if (isRefreshing) {
+return new Promise((resolve, reject) => {
+failedQueue.push({ resolve, reject })
+}).then((token) => {
+originalRequest.headers.Authorization = `Bearer ${token}`
+return api(originalRequest)
+})
+}
+originalRequest._retry = true
+isRefreshing = true
+try {
+const { data } = await axios.post('/api/auth/refresh', {}, { withCredentials: true })
+const newToken = data.data.accessToken
+localStorage.setItem('accessToken', newToken)
+processQueue(null, newToken)
+originalRequest.headers.Authorization = `Bearer ${newToken}`
+return api(originalRequest)
+} catch (err) {
+processQueue(err, null)
+localStorage.removeItem('accessToken')
+localStorage.removeItem('userId')
+window.location.href = '/login'
+return Promise.reject(err)
+} finally {
+isRefreshing = false
+}
+}
+return Promise.reject(error)
+},
+)
+export default api
+
+// ========== packages/web/src/lib/socket.ts ==========
+
+import { io, type Socket } from 'socket.io-client'
+import type { Task } from '@cotask/shared'
+let socket: Socket | null = null
+type TaskCreatedCallback = (data: { projectId: string; task: Task }) => void
+type TaskUpdatedCallback = (data: { projectId: string; task: Task }) => void
+type TaskDeletedCallback = (data: { projectId: string; taskId: string }) => void
+type TaskMovedCallback = (data: { projectId: string; task: Task }) => void
+let onTaskCreated: TaskCreatedCallback | null = null
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第58页
+────────────────────────────────────────────────────────────────────────────────
+let onTaskUpdated: TaskUpdatedCallback | null = null
+let onTaskDeleted: TaskDeletedCallback | null = null
+let onTaskMoved: TaskMovedCallback | null = null
+export function getSocket(): Socket | null {
+if (!socket) {
+const accessToken = localStorage.getItem('accessToken')
+if (!accessToken) {
+return null
+}
+socket = io({
+auth: (cb) => {
+cb({ token: localStorage.getItem('accessToken') })
+},
+})
+socket.on('task:created', (data) => {
+if (onTaskCreated) onTaskCreated(data)
+})
+socket.on('task:updated', (data) => {
+if (onTaskUpdated) onTaskUpdated(data)
+})
+socket.on('task:deleted', (data) => {
+if (onTaskDeleted) onTaskDeleted(data)
+})
+socket.on('task:moved', (data) => {
+if (onTaskMoved) onTaskMoved(data)
+})
+}
+return socket
+}
+export function disconnectSocket() {
+if (socket) {
+socket.off('task:created')
+socket.off('task:updated')
+socket.off('task:deleted')
+socket.off('task:moved')
+socket.disconnect()
+socket = null
+}
+clearTaskCallbacks()
+}
+export function registerTaskCallbacks(callbacks: {
+onTaskCreated?: TaskCreatedCallback
+onTaskUpdated?: TaskUpdatedCallback
+onTaskDeleted?: TaskDeletedCallback
+onTaskMoved?: TaskMovedCallback
+}) {
+if (callbacks.onTaskCreated) onTaskCreated = callbacks.onTaskCreated
+if (callbacks.onTaskUpdated) onTaskUpdated = callbacks.onTaskUpdated
+if (callbacks.onTaskDeleted) onTaskDeleted = callbacks.onTaskDeleted
+if (callbacks.onTaskMoved) onTaskMoved = callbacks.onTaskMoved
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第59页
+────────────────────────────────────────────────────────────────────────────────
+}
+export function clearTaskCallbacks() {
+onTaskCreated = null
+onTaskUpdated = null
+onTaskDeleted = null
+onTaskMoved = null
+}
+
+// ========== packages/web/src/lib/utils.ts ==========
+
+import { clsx, type ClassValue } from 'clsx'
+export function cn(...inputs: ClassValue[]) {
+return clsx(inputs)
+}
+export function formatDate(dateStr: string | null): string {
+if (!dateStr) return '-'
+const date = new Date(dateStr)
+return date.toLocaleDateString('zh-CN', {
+year: 'numeric',
+month: '2-digit',
+day: '2-digit',
+})
+}
+export function daysUntil(dateStr: string | null): number | null {
+if (!dateStr) return null
+const target = new Date(dateStr)
+const now = new Date()
+const diff = target.getTime() - now.getTime()
+return Math.ceil(diff / (1000 * 60 * 60 * 24))
+}
+
+// ========== packages/web/src/main.tsx ==========
+
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import App from './App'
+import './index.css'
+ReactDOM.createRoot(document.getElementById('root')!).render(
+<React.StrictMode>
+<App />
+</React.StrictMode>,
+)
+
+// ========== packages/web/src/pages/Contributions.tsx ==========
+
+export { default } from '@/features/contributions/ContributionPage'
+
+// ========== packages/web/src/pages/Discussion.tsx ==========
+
+export { default } from '@/features/discussion/DiscussionPage'
+────────────────────────────────────────────────────────────────────────────────
+
+CoTask校园小组作业协作管理平台  V1.0  源代码  第60页
+────────────────────────────────────────────────────────────────────────────────
+
+// ========== packages/web/src/pages/Home.tsx ==========
+
+export { default } from '@/features/projects/ProjectListPage'
+
+// ========== packages/web/src/pages/Login.tsx ==========
+
+export { default } from '@/features/auth/LoginPage'
+
+// ========== packages/web/src/pages/NotFound.tsx ==========
+
+import { Link } from 'react-router-dom'
+export default function NotFound() {
+return (
+<div className="min-h-screen flex items-center justify-center bg-surface">
+<div className="text-center">
+<h1 className="text-6xl font-bold text-text-primary mb-4">404</h1>
+<p className="text-text-secondary mb-6">页面不存在</p>
+<Link to="/" className="btn-primary">
+返回首页
+</Link>
+</div>
+</div>
+)
+}
+
+// ========== packages/web/src/pages/ProjectDashboard.tsx ==========
+
+export { default } from '@/features/dashboard/DashboardPage'
+
+// ========== packages/web/src/pages/Register.tsx ==========
+
+export { default } from '@/features/auth/RegisterPage'
+
+// ========== packages/web/src/pages/TaskBoard.tsx ==========
+
+export { default } from '@/features/tasks/TaskBoardPage'
+
+// ========== packages/web/src/stores/app.store.ts ==========
+
+import { create } from 'zustand'
+interface AppState {
+sidebarOpen: boolean
+toggleSidebar: () => void
+}
+export const useAppStore = create<AppState>((set) => ({
+sidebarOpen: true,
+toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+}))
+
+────────────────────────────────────────────────────────────────────────────────

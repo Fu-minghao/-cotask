@@ -37,3 +37,16 @@ export interface CreateProjectInput {
 export interface JoinProjectInput {
   inviteCode: string
 }
+
+export interface ProjectApplication {
+  id: string
+  projectId: string
+  userId: string
+  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  createdAt: string
+  user?: {
+    id: string
+    name: string
+    avatar: string | null
+  }
+}

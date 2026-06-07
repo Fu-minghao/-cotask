@@ -6,6 +6,7 @@ export default {
     extend: {
       colors: {
         primary: {
+          DEFAULT: '#5E6AD2',
           50: '#EEF0FB',
           100: '#D4D7F4',
           500: '#5E6AD2',

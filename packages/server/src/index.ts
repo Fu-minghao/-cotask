@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken'
 import app from './app.js'
 import { env } from './config/env.js'
 import { setupPresence } from './socket/handlers/presence.js'
+import { setupDiscussion } from './socket/handlers/discussion.js'
 import { setIo } from './socket/service.js'
 
 const httpServer = createServer(app)
@@ -33,6 +34,7 @@ io.use((socket, next) => {
 // Set io instance in socket service for event emission
 setIo(io)
 setupPresence(io)
+setupDiscussion(io)
 
 httpServer.listen(env.PORT, () => {
   console.log(`🚀 Server running on http://localhost:${env.PORT}`)

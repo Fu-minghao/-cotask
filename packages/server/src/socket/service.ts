@@ -1,5 +1,5 @@
 import type { Server, Socket } from 'socket.io'
-import type { Task } from '@cotask/shared'
+import type { Task, DiscussionMessage } from '@cotask/shared'
 
 let io: Server | null = null
 
@@ -41,4 +41,10 @@ export function emitTaskDeleted(projectId: string, taskId: string) {
 export function emitTaskMoved(projectId: string, task: Task) {
   if (!io) return
   io.to(`project:${projectId}`).emit('task:moved', { projectId, task })
+}
+
+// Discussion events
+export function emitDiscussionNew(projectId: string, message: DiscussionMessage) {
+  if (!io) return
+  io.to(`project:${projectId}`).emit('discussion:new', { projectId, message })
 }

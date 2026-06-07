@@ -76,7 +76,7 @@ pnpm workspace monorepo，三个包：
 - 状态管理：Zustand，按功能域拆分 store（`features/*/*.store.ts`）
 - 页面组件：`src/pages/`（薄层，re-export 自 `src/features/*/`）
 - 功能组件：`src/features/*/`（包含 page、store、api、子组件）
-- 布局：`src/components/layout/`（AuthLayout 登录页，AppLayout 主应用，ProtectedRoute 鉴权）
+- 布局：`src/components/layout/`（AuthLayout 登录页，AppLayout 主应用，ProtectedRoute 鉴权，Sidebar 项目侧边导航）
 - UI 基础组件：`src/components/ui/`（Button/Input/Modal/Badge/Avatar/Spinner）
 - CSS 组件类：`index.css` 定义了 `btn-primary`、`btn-secondary`、`btn-ghost`、`input`、`card`，可直接在 JSX 中使用
 - 拖拽看板：`@dnd-kit`（DndContext + useDroppable 列 + useSortable 卡片）
@@ -97,17 +97,22 @@ pnpm workspace monorepo，三个包：
    - `task:updated` - 更新任务时广播
    - `task:deleted` - 删除任务时广播
    - `task:moved` - 拖拽移动任务时广播
-4. **前端接收**：通过 `registerTaskCallbacks()` 注册回调，自动更新本地状态
-5. **登出**：`disconnectSocket()` 断开连接、移除事件监听器、清空回调。注意：网络断开时 Socket.IO 自动重连，disconnect 事件只广播 `user:offline`，不清空回调，重连后自动恢复
+4. **讨论消息广播**：
+   - `discussion:send` - 客户端发送消息 → 服务器验证成员身份 → 存 DB → 广播 `discussion:new`
+5. **前端接收**：通过 `registerTaskCallbacks()` 注册回调，自动更新本地状态；讨论消息通过 store 直接监听 `discussion:new`
+6. **登出**：`disconnectSocket()` 断开连接、移除事件监听器、清空回调。注意：网络断开时 Socket.IO 自动重连，disconnect 事件只广播 `user:offline`，不清空回调，重连后自动恢复
 
 **关键文件：**
 - `packages/server/src/socket/service.ts` - 事件发射函数
+- `packages/server/src/socket/handlers/presence.ts` - 连接/房间管理
+- `packages/server/src/socket/handlers/discussion.ts` - 讨论消息处理
 - `packages/web/src/lib/socket.ts` - 前端 socket 客户端
 - `packages/web/src/features/tasks/tasks.store.ts` - 集成 socket 事件处理
+- `packages/web/src/features/discussion/discussion.store.ts` - 讨论消息 store
 
 ## Database Schema
 
-6 张表，通过 Prisma 管理：
+7 张表，通过 Prisma 管理：
 
 - **users** — 用户（email 唯一，skillTags 技能标签）
 - **projects** — 项目（inviteCode 邀请码，course 课程）
@@ -115,6 +120,7 @@ pnpm workspace monorepo，三个包：
 - **tasks** — 任务（状态 TODO/IN_PROGRESS/REVIEW/DONE，优先级 P0/P1/P2，支持任务依赖）
 - **contributions** — 贡献记录（type 类型 + value 分值 + metadata JSON）
 - **project_applications** — 项目申请（复合唯一键 projectId+userId，状态 PENDING/APPROVED/REJECTED）
+- **discussion_messages** — 讨论消息（projectId+userId 关联，按 createdAt 索引排序）
 
 **任务依赖**：`tasks.dependsOn` 字段通过 Prisma 自关联关系 `@relation("TaskDependency")` 实现外键约束。删除有依赖的任务会返回 409 错误。
 
@@ -189,3 +195,21 @@ pnpm workspace monorepo，三个包：
 - `GET /api/projects/:id/my-application` - 获取当前用户的申请状态
 - `PATCH /api/projects/:id/applications/:appId/approve` - 同意申请
 - `PATCH /api/projects/:id/applications/:appId/reject` - 拒绝申请
+
+### 小组讨论 API
+
+- `GET /api/projects/:id/discussion/messages?limit=50&before=cursor` - 获取历史消息（分页，需项目成员）
+- Socket `discussion:send` → `discussion:new` - 实时消息收发
+
+### 可拖拽弹窗
+
+- Modal 组件支持 `draggable` 属性，通过原生 pointer events 实现
+- 标题栏可拖拽移动，关闭时自动重置位置
+- 使用 ref 存储位置状态（非 useState），避免闭包过期问题
+
+### 踩坑记录
+
+- **express.json() body 限制**：默认 100KB，base64 头像（最大 2MB ≈ 2.7MB）会超限。已改为 `express.json({ limit: '5mb' })`
+- **Tailwind 颜色 DEFAULT**：定义 `primary: { 500: '#5E6AD2' }` 时，`bg-primary` 不生效（需要 `DEFAULT` 值）。已添加 `DEFAULT: '#5E6AD2'`
+- **Sidebar 组件重复**：`components/sidebar/Sidebar.tsx`（空 stub）和 `components/layout/Sidebar.tsx`（有导航项）。AppLayout 应引用后者
+- **Prisma Client 生成锁**：Windows 上 dev 服务器运行时 `prisma generate` 可能因文件锁失败（EPERM），需先停止服务器再生成

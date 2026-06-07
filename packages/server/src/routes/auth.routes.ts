@@ -24,9 +24,17 @@ const loginSchema = z.object({
   password: z.string().min(1, '密码不能为空'),
 })
 
+const updateProfileSchema = z.object({
+  name: z.string().min(1).max(50).optional(),
+  avatar: z.string().optional(),
+  gender: z.string().max(10).optional(),
+  phone: z.string().max(20).optional(),
+})
+
 router.post('/register', validate(registerSchema), authController.register)
 router.post('/login', validate(loginSchema), authController.login)
 router.post('/refresh', authController.refresh)
 router.get('/me', auth, authController.me)
+router.patch('/profile', auth, validate(updateProfileSchema), authController.updateProfile)
 
 export default router

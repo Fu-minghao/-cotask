@@ -1,8 +1,9 @@
 // Types
-export type { User, RegisterInput, LoginInput, AuthResponse } from './types/user'
-export type { Project, ProjectMember, CreateProjectInput, JoinProjectInput } from './types/project'
+export type { User, RegisterInput, LoginInput, AuthResponse, UpdateProfileInput } from './types/user'
+export type { Project, ProjectMember, CreateProjectInput, JoinProjectInput, ProjectApplication } from './types/project'
 export type { Task, CreateTaskInput, UpdateTaskInput, ReorderTaskInput } from './types/task'
 export type { Contribution, ContributionSummary } from './types/contribution'
+export type { DiscussionMessage } from './types/discussion'
 export type { ApiResponse, PaginatedResponse } from './types/api'
 
 // Constants

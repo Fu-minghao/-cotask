@@ -1,6 +1,6 @@
 import { Outlet, useMatch } from 'react-router-dom'
 import TopBar from './TopBar'
-import Sidebar from '../sidebar/Sidebar'
+import Sidebar from './Sidebar'
 
 export default function AppLayout() {
   const isProjectPage = useMatch('/projects/:projectId')

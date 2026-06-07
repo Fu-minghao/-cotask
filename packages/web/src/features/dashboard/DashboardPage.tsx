@@ -4,6 +4,7 @@ import { useProjectsStore } from '@/features/projects/projects.store'
 import { useTasksStore } from '@/features/tasks/tasks.store'
 import Spinner from '@/components/ui/Spinner'
 import { daysUntil, formatDate } from '@/lib/utils'
+import ProjectApplications from '@/features/projects/ProjectApplications'
 
 export default function DashboardPage() {
   const { projectId } = useParams<{ projectId: string }>()
@@ -129,7 +130,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick Actions */}
-      <div className="flex gap-3">
+      <div className="flex gap-3 mb-6">
         <Link to={`/projects/${projectId}/board`} className="btn-primary">
           查看任务看板
         </Link>
@@ -137,6 +138,14 @@ export default function DashboardPage() {
           查看贡献度
         </Link>
       </div>
+
+      {/* Project Applications */}
+      {projectId && (
+        <div className="card">
+          <h3 className="font-semibold text-text-primary mb-4">待审批申请</h3>
+          <ProjectApplications projectId={projectId} />
+        </div>
+      )}
     </div>
   )
 }
